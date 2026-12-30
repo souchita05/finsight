@@ -1,0 +1,170 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { calculate } from '../src/calculations/index.ts'
+import { demo } from '../src/dashboard/sample.ts'
+
+test('exact fictional INR inputs and all six metrics', () => {
+  const data = {
+    salary: 95000, essential: 30000, lifestyle: 12000, emi: 8000,
+    investments: 20000, liquid: 160000, assets: 800000, debt: 300000,
+  }
+  assert.deepEqual(demo, data)
+  assert.deepEqual(calculate(data), {
+    monthlySurplus: 25000, savingsRate: 45000 / 95000 * 100,
+    emiToIncome: 8000 / 95000 * 100, emergencyCoverage: 160000 / 38000,
+    netWorth: 500000, investmentRate: 20000 / 95000 * 100,
+  })
+})
+
+test('zero income', () => {
+  const r = calculate({ ...demo, salary: 0 })
+  assert.equal(r.monthlySurplus, -70000)
+  assert.deepEqual([r.savingsRate, r.emiToIncome, r.investmentRate], [null, null, null])
+})
+
+test('zero coverage denominator', () => {
+  assert.equal(calculate({ ...demo, essential: 0, emi: 0 }).emergencyCoverage, null)
+})
+
+test('negative surplus, savings rate and net worth', () => {
+  const r = calculate({ ...demo, salary: 40000, debt: 900000 })
+  assert.equal(r.monthlySurplus, -30000)
+  assert.equal(r.savingsRate, -25)
+  assert.equal(r.netWorth, -100000)
+})
+
+test('paise are preserved', () => {
+  assert.equal(calculate({ ...demo, salary: 70000.01 }).monthlySurplus, 0.01)
+})
+
+test('reject invalid amounts in every field', () => {
+  for (const key of Object.keys(demo)) {
+    for (const value of [-1, NaN, Infinity, undefined, '', 0.001, 1e20]) {
+      assert.throws(() => calculate({ ...demo, [key]: value }), RangeError)
+    }
+  }
+})
+
+import { project } from '../src/calculations/scenario.ts'
+
+test('scenario baseline and reset match actual finances without sharing state', () => {
+  const actual = Object.freeze({ ...demo })
+  const edited = project(actual, 'Career Switch', { salary: 140000, emi: 5000 })
+  assert.equal(calculate(edited).monthlySurplus, 73000)
+  assert.deepEqual(project(actual, null), demo)
+  assert.notEqual(project(actual, null), actual)
+  assert.deepEqual(actual, demo)
+})
+
+test('presets use current values and preserve emergency savings', () => {
+  assert.equal(project({ ...demo, salary: 50000 }, 'Career Switch').salary, 60000)
+  const moved = calculate(project(demo, 'Relocation'))
+  assert.equal(moved.monthlySurplus, 16600)
+  assert.equal(moved.emergencyCoverage, 160000 / 44000)
+  const invested = calculate(project(demo, 'Increased Investments'))
+  assert.equal(invested.monthlySurplus, 20000)
+  assert.equal(invested.savingsRate, calculate(demo).savingsRate)
+})
+
+test('temporary zero income preserves outflows and leaves ratios unavailable', () => {
+  const r = calculate(project(demo, 'Temporary Income Loss'))
+  assert.equal(r.monthlySurplus, -70000)
+  assert.equal(r.savingsRate, null)
+  assert.equal(r.emiToIncome, null)
+  assert.equal(r.emergencyCoverage, calculate(demo).emergencyCoverage)
+})
+
+test('independent overrides can produce a negative surplus and a negative savings rate', () => {
+  const r = calculate(project(demo, 'Relocation', {
+    salary: 50000, essential: 40000, lifestyle: 10000, emi: 10000, investments: 5000,
+  }))
+  assert.equal(r.monthlySurplus, -15000)
+  assert.equal(r.savingsRate, -20)
+  assert.equal(r.emiToIncome, 20)
+  assert.equal(r.emergencyCoverage, 3.2)
+})
+
+import { assess, rating, insights } from '../src/calculations/health.ts'
+
+const health = (patch = {}, target = 6) => assess({ ...demo, ...patch }, target)
+const points = patch => health(patch).parts.map(p => p.points)
+
+test('round only the final score and share the target with projections', () => {
+  assert.equal(health().score, 85)
+  assert.equal(health({}, 12).score, 75)
+  assert.equal(assess(project(demo, 'Relocation'), 6).score, 83)
+  assert.equal(health({ debt: 0, assets: 0, liquid: 240000 }).score, 100)
+  assert.equal(health({ salary: 1000, liquid: 0, debt: 900000 }).score, 0)
+})
+
+test('all classification boundaries', () => {
+  assert.deepEqual([0,39,40,59,60,79,80,100].map(rating), [
+    'Vulnerable','Vulnerable','Needs Attention','Needs Attention','Good','Good','Strong','Strong'])
+})
+
+test('savings interpolation, cap and negative surplus override', () => {
+  const base = { salary: 100000, investments: 0 }
+  for (const [essential, expected] of [[80000,0],[70000,15],[60000,30],[50000,30]]) {
+    assert.equal(points({ ...base, essential })[0], expected)
+  }
+  const deficit = health({ investments: 50000 })
+  assert.ok(deficit.metrics.savingsRate > 20)
+  assert.equal(deficit.parts[0].points, 0)
+})
+
+test('emergency and EMI thresholds', () => {
+  for (const [liquid, expected] of [[0,0],[114000,15],[228000,30],[300000,30]]) {
+    assert.equal(points({ liquid })[1], expected)
+  }
+  for (const [emi, expected] of [[0,25],[10000,25],[30000,12.5],[50000,0],[70000,0]]) {
+    assert.equal(points({ salary: 100000, emi })[2], expected)
+  }
+})
+
+test('debt-free, equal debt, excessive debt and undefined asset ratio', () => {
+  assert.equal(points({ assets: 0, debt: 0 })[3], 15)
+  assert.equal(points({ debt: 400000 })[3], 7.5)
+  assert.equal(points({ debt: 800000 })[3], 0)
+  assert.equal(points({ debt: 9000000 })[3], 0)
+  assert.equal(health({ assets: 0 }).score, null)
+})
+
+test('missing values, zero income and undefined denominators explain N/A', () => {
+  for (const result of [assess(null,6),health({ debt: undefined }),health({ salary: 0 }),
+      health({ essential: 0, emi: 0 }),health({},0),health({},NaN)]) {
+    assert.equal(result.score, null)
+    assert.ok(result.reasons.length)
+  }
+})
+
+test('insights prioritize cash deficits and debt before allocation', () => {
+  const input = { ...demo, salary: 0, debt: 900000 }
+  const items = insights(input, assess(input,6), String)
+  assert.deepEqual(items.map(i => i.title), ['Cash flow','Debt burden','Emergency savings','Income allocation'])
+  assert.doesNotMatch(JSON.stringify(items), /NaN|Infinity/)
+})
+
+test('large INR balances and paise preserve a small surplus and negative net worth', () => {
+  const result = calculate({
+    salary: 10000000000000.25, essential: 9000000000000, lifestyle: 500000000000,
+    emi: 400000000000, investments: 100000000000, liquid: 0,
+    assets: 12000000000000, debt: 12000000000000.75,
+  })
+  assert.equal(result.monthlySurplus, 0.25)
+  assert.equal(result.netWorth, -0.75)
+  assert.equal(result.emergencyCoverage, 0)
+})
+
+test('zero outflows and salary have undefined ratios and no invented score', () => {
+  const empty = Object.fromEntries(Object.keys(demo).map(key => [key, 0]))
+  assert.deepEqual(calculate(empty), {
+    monthlySurplus: 0, netWorth: 0, savingsRate: null, emiToIncome: null,
+    emergencyCoverage: null, investmentRate: null,
+  })
+  assert.equal(assess(empty, 6).score, null)
+})
+
+test('emergency coverage includes EMI even without essential expenses', () => {
+  assert.equal(calculate({ ...demo, essential: 0 }).emergencyCoverage, 20)
+  assert.equal(calculate({ ...demo, emi: 0 }).emergencyCoverage, 16 / 3)
+})
