@@ -86,13 +86,13 @@ test('independent overrides can produce a negative surplus and a negative saving
 
 import { assess, rating, insights } from '../src/calculations/health.ts'
 
-const health = (patch = {}, target = 6) => assess({ ...demo, ...patch }, target)
+const health = (patch = {}) => assess({ ...demo, ...patch })
 const points = patch => health(patch).parts.map(p => p.points)
 
 test('round only the final score and share the target with projections', () => {
   assert.equal(health().score, 85)
-  assert.equal(health({}, 12).score, 75)
-  assert.equal(assess(project(demo, 'Relocation'), 6).score, 83)
+  assert.equal(health().parts[1].points, 30 * (160000 / 38000 / 6))
+  assert.equal(assess(project(demo, 'Relocation')).score, 83)
   assert.equal(health({ debt: 0, assets: 0, liquid: 240000 }).score, 100)
   assert.equal(health({ salary: 1000, liquid: 0, debt: 900000 }).score, 0)
 })
@@ -130,8 +130,8 @@ test('debt-free, equal debt, excessive debt and undefined asset ratio', () => {
 })
 
 test('missing values, zero income and undefined denominators explain N/A', () => {
-  for (const result of [assess(null,6),health({ debt: undefined }),health({ salary: 0 }),
-      health({ essential: 0, emi: 0 }),health({},0),health({},NaN)]) {
+  for (const result of [assess(null),health({ debt: undefined }),health({ salary: 0 }),
+      health({ essential: 0, emi: 0 })]) {
     assert.equal(result.score, null)
     assert.ok(result.reasons.length)
   }
@@ -139,7 +139,7 @@ test('missing values, zero income and undefined denominators explain N/A', () =>
 
 test('insights prioritize cash deficits and debt before allocation', () => {
   const input = { ...demo, salary: 0, debt: 900000 }
-  const items = insights(input, assess(input,6), String)
+  const items = insights(input, assess(input), String)
   assert.deepEqual(items.map(i => i.title), ['Cash flow','Debt burden','Emergency savings','Income allocation'])
   assert.doesNotMatch(JSON.stringify(items), /NaN|Infinity/)
 })
@@ -161,7 +161,7 @@ test('zero outflows and salary have undefined ratios and no invented score', () 
     monthlySurplus: 0, netWorth: 0, savingsRate: null, emiToIncome: null,
     emergencyCoverage: null, investmentRate: null,
   })
-  assert.equal(assess(empty, 6).score, null)
+  assert.equal(assess(empty).score, null)
 })
 
 test('emergency coverage includes EMI even without essential expenses', () => {
@@ -173,28 +173,28 @@ test('component weights and half-point ties round correctly', () => {
   assert.deepEqual(health().parts.map(p => p.weight), [30, 30, 25, 15])
   const input = { salary: 100, essential: 72, lifestyle: 0, investments: 0, emi: 28,
     liquid: 0, assets: 100, debt: 55 }
-  assert.equal(assess(input, 6).score, 21)
-  assert.equal(assess({ ...input, debt: 55.01 }, 6).score, 20)
+  assert.equal(assess(input).score, 21)
+  assert.equal(assess({ ...input, debt: 55.01 }).score, 20)
   for (const threshold of [40, 60, 80]) {
     // Base score 25 for EMI, zero for debt, up to 30 each for savings and reserves.
     const savings = threshold === 40 ? 0 : 20
     const required = 100 - savings
     const liquid = (threshold - 0.5 - 25 - savings * 1.5) * required / 5
     const values = { ...input, essential: required, emi: 0, assets: 1000, debt: 1000, liquid }
-    assert.equal(assess(values, 6).score, threshold)
-    assert.equal(assess({ ...values, liquid: liquid - 0.01 }, 6).score, threshold - 1)
+    assert.equal(assess(values).score, threshold)
+    assert.equal(assess({ ...values, liquid: liquid - 0.01 }).score, threshold - 1)
   }
 })
 
 test('actual insight amounts, priority and target changes use current inputs', () => {
-  const messages = (input, target = 6) => insights(input, assess(input, target), String)
+  const messages = (input, target = 6) => insights(input, assess(input), String, { mode: 'months', value: target })
   const find = (items, title) => items.find(item => item.title === title).text
   const items = messages(demo)
   assert.match(find(items, 'Cash flow'), /25000 remains/)
   assert.match(find(items, 'Emergency savings'), /68000 more/)
   assert.match(find(items, 'Debt burden'), /37.5%.*8.4%/)
   assert.match(find(items, 'Income allocation'), /31.6%.*12.6%.*21.1%/)
-  assert.match(find(messages(demo, 4), 'Emergency savings'), /cover the 4-month target/)
+  assert.match(find(messages(demo, 4), 'Emergency savings'), /personal goal is met/)
   assert.match(find(messages({ ...demo, salary: 70000 }), 'Cash flow'), /breaks even/)
   assert.match(messages({ ...demo, salary: 50000 })[0].text, /exceed pay by 20000/)
   assert.match(find(messages({ ...demo, salary: 0 }), 'Income allocation'), /30000.*12000.*20000 per month/)
@@ -205,11 +205,11 @@ test('scenario scores use one target, allow N/A on either side and preserve inpu
   const actual = Object.freeze({ ...demo })
   for (const [preset, score] of [['Career Switch',85], ['Relocation',83],
     ['Increased Investments',85], ['Temporary Income Loss',null]]) {
-    assert.equal(assess(project(actual, preset), 6).score, score)
+    assert.equal(assess(project(actual, preset)).score, score)
   }
-  assert.equal(assess(project(actual, null, { essential: 0, emi: 0 }), 6).score, null)
-  assert.equal(assess(project(actual, 'Relocation'), 12).score, 73)
-  assert.equal(assess(project({ ...actual, salary: 0 }, null, { salary: 95000 }), 6).score, 85)
+  assert.equal(assess(project(actual, null, { essential: 0, emi: 0 })).score, null)
+  assert.equal(assess(project(actual, 'Relocation')).score, 83)
+  assert.equal(assess(project({ ...actual, salary: 0 }, null, { salary: 95000 })).score, 85)
   assert.deepEqual(actual, demo)
 })
 
@@ -227,10 +227,10 @@ test('custom costs match equivalent base expenses in metrics, score and insights
   assert.equal(result.monthlySurplus, 20000)
   assert.equal(result.savingsRate, 40000 / 95000 * 100)
   assert.equal(result.emergencyCoverage, 4)
-  assert.deepEqual(assess(named, 6), assess(combined, 6))
-  assert.deepEqual(insights(named, assess(named, 6), String),
-    insights(combined, assess(combined, 6), String))
-  assert.equal(assess(named, 6).score, 84)
+  assert.deepEqual(assess(named), assess(combined))
+  assert.deepEqual(insights(named, assess(named), String),
+    insights(combined, assess(combined), String))
+  assert.equal(assess(named).score, 84)
 })
 
 test('changing classification changes coverage but not surplus', () => {
@@ -243,7 +243,7 @@ test('changing classification changes coverage but not surplus', () => {
 test('third category can cause a deficit and loss of savings points', () => {
   const data = { ...named, custom: [...named.custom, { ...hobby, name: 'Travel', amount: 20000.01 }] }
   assert.equal(calculate(data).monthlySurplus, -0.01)
-  assert.equal(assess(data, 6).parts[0].points, 0)
+  assert.equal(assess(data).parts[0].points, 0)
 })
 
 test('storage accepts legacy v1.0 records and round-trips named expenses', () => {
@@ -284,4 +284,58 @@ test('scenario totals count custom costs once without changing the original reco
   assert.equal(calculate(project(named, null, { essential: 30000 })).monthlySurplus, 22000)
   assert.equal(calculate(project(named, 'Temporary Income Loss')).monthlySurplus, -75000)
   assert.equal(JSON.stringify(named), snapshot)
+})
+
+import { defaultGoal, progress, readGoal, validGoal } from '../src/calculations/goal.ts'
+
+const months = value => ({ mode: 'months', value })
+const fixed = value => ({ mode: 'fixed', value })
+
+test('month goals include custom essentials and EMIs but exclude lifestyle', () => {
+  assert.deepEqual(progress(named, months(8)), { targetAmount: 320000, achieved: 50, remaining: 160000 })
+  assert.deepEqual(progress(named, months(4)), { targetAmount: 160000, achieved: 100, remaining: 0 })
+  assert.equal(progress({ ...named, emi: 0 }, months(2.5)).targetAmount, 80000)
+})
+
+test('projected targets follow commitments only in months mode', () => {
+  const moved = project(named, 'Relocation')
+  assert.equal(progress(moved, months(8)).targetAmount, 371200)
+  assert.deepEqual(progress(moved, fixed(200000)), progress(named, fixed(200000)))
+  assert.deepEqual(progress(moved, fixed(100000)), { targetAmount: 100000, achieved: 160, remaining: 0 })
+})
+
+test('no monthly commitments leaves fixed goal progress defined and coverage unavailable', () => {
+  const data = { ...demo, essential: 0, emi: 0 }
+  assert.equal(assess(data).score, null)
+  assert.deepEqual(progress(data, months(6)), { targetAmount: null, achieved: null, remaining: null })
+  assert.equal(progress(data, fixed(200000)).achieved, 80)
+  assert.equal(progress(null, fixed(200000)).achieved, null)
+  assert.equal(progress(null, months(6)).targetAmount, null)
+})
+
+test('stored modes and values round-trip and legacy or invalid goals fall back safely', () => {
+  for (const goal of [months(9.5), fixed(234567.89)]) {
+    assert.deepEqual(readGoal(JSON.stringify(goal)), goal)
+  }
+  assert.deepEqual(readGoal(null), months(6))
+  assert.deepEqual(readGoal('{'), defaultGoal)
+  for (const goal of [null, {}, fixed(-1), fixed(0), fixed(1.001), months(NaN), months(Infinity),
+    months(0), months(''), { mode: 'other', value: 8 }]) {
+    assert.equal(validGoal(goal), false)
+    assert.equal(progress(demo, goal).achieved, null)
+    assert.deepEqual(readGoal(JSON.stringify(goal)), defaultGoal)
+  }
+})
+
+test('personal goals change insights without changing either score', () => {
+  const moved = project(demo, 'Relocation')
+  for (const goal of [months(12), fixed(100000), null]) {
+    const actual = assess(demo)
+    const messages = insights(demo, actual, String, goal)
+    const note = messages.find(item => item.title === 'Emergency savings').text
+    assert.match(note, /4.21 of 6 months/)
+    assert.match(note, !goal ? /N\/A/ : goal.mode === 'fixed' ? /goal is met/ : /296000 more/)
+    assert.equal(actual.score, 85)
+    assert.equal(assess(moved).score, 83)
+  }
 })

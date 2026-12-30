@@ -1,4 +1,4 @@
-# FinSight · v1.0
+# FinSight · v1.1 development
 
 A browser-based financial health dashboard for young salaried professionals in India. All amounts use INR and Indian digit grouping.
 
@@ -17,13 +17,13 @@ npm run dev
 
 Open the local URL Vite prints. No account, API keys, database or environment file is required. Use the same browser profile, hostname and port to revisit saved figures.
 
-The first visit uses **fictional demo data**. The demo salary of ₹95,000 leaves ₹25,000 after all monthly outflows. Liquid savings cover 4.21 months and the illustrative six-month target gives a score of 85/100. Select **Relocation** to see projected surplus fall to ₹16,600. **Reset scenario** returns the projection to current figures. **Reset to Demo Data** overwrites the eight saved financial inputs with the fictional example.
+The first visit uses **fictional demo data**. The demo salary of ₹95,000 leaves ₹25,000 after all monthly outflows. Liquid savings cover 4.21 months and the fixed six-month scoring benchmark gives a score of 85/100. Select **Relocation** to see projected surplus fall to ₹16,600. **Reset scenario** returns the projection to current figures. **Reset to Demo Data** restores fictional figures, removes custom expenses and resets the personal goal to six months.
 
 ## Product features
 
 - Edit eight amounts and see six metrics, a score breakdown and prioritised insights update immediately.
 - Inspect the allocation doughnut and compare assets against outstanding debt. Use Tab and the arrow keys to explore chart tooltips. The values also appear as text.
-- Change the emergency target in months. Six months is an illustrative starting point.
+- Set a personal goal in months or fixed INR. Monthly commitments include base essentials, custom Essential expenses and EMIs. A months-based goal tracks these commitments. A fixed amount stays constant.
 - Compare current and projected cash flow, income ratios, emergency coverage and score. Presets illustrate a 20% salary increase, a 20% increase in both expense categories, a 25% investment increase or temporary zero salary. Every projected monthly amount is editable.
 
 ## Inputs and assumptions
@@ -42,7 +42,7 @@ This is a single-month snapshot. The model holds balances constant in projection
 | Emergency coverage | Liquid savings ÷ (essentials + EMIs), in months |
 | Net worth | Total assets − outstanding debt |
 | Investment rate | Investments ÷ salary × 100 |
-| Emergency progress | Coverage ÷ target months × 100 |
+| Emergency progress | Liquid savings ÷ personal target amount × 100 |
 
 Cash arithmetic uses integer paise. A zero denominator gives **N/A**. The progress bar fills at 100% while the label can exceed it. During a deficit, the doughnut shows actual outflows and a separate warning reports the shortfall.
 
@@ -53,11 +53,11 @@ Each component is clamped between zero and its weight. Rates in this table are p
 | Component | Maximum | Points before clamping |
 | --- | ---: | --- |
 | Savings | 30 | 30 × savings rate ÷ 20, or zero with a deficit |
-| Emergency fund | 30 | 30 × months covered ÷ target months |
+| Emergency fund | 30 | 30 × months covered ÷ 6 |
 | EMI share | 25 | 25 × (50 − EMI share) ÷ 40 |
 | Debt burden | 15 | 15 × (1 − debt ÷ assets) |
 
-With no debt, the debt component earns 15 even when assets are zero. Positive debt with zero assets leaves the ratio undefined. Missing inputs, invalid targets or undefined required ratios produce **N/A** with an explanation.
+With no debt, the debt component earns 15 even when assets are zero. Positive debt with zero assets leaves the ratio undefined. Missing financial inputs or undefined required ratios produce **N/A** with an explanation.
 
 **80–100** Strong · **60–79** Good · **40–59** Needs Attention · **0–39** Vulnerable
 
@@ -65,11 +65,11 @@ The score and rule-based insights depend on user-provided information and config
 
 ### Reading the score
 
-Savings points rise linearly from 0% to 20%. A negative monthly surplus overrides a positive savings rate, even if investments are high. Emergency points rise linearly until the selected target is met. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
+Savings points rise linearly from 0% to 20%. A negative monthly surplus overrides a positive savings rate, even if investments are high. Emergency points rise linearly until six months of coverage. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
 
-For the fictional example, the six-month target is ₹2,28,000. The four components contribute 30, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing only the target to twelve months gives **75/100 (Good)**.
+For the fictional example, the six-month target is ₹2,28,000. The four components contribute 30, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing the personal goal to twelve months raises the target to ₹4,56,000 and leaves the score at **85/100 (Strong)**.
 
-Zero pay makes both income ratios undefined. If essentials and EMIs are both zero, emergency coverage is undefined. Neither case earns a substitute score. A target must be finite, at least 0.01 months and yield a finite target amount.
+Zero pay makes both income ratios undefined. If essentials and EMIs are both zero, emergency coverage is undefined. Neither case earns a substitute score. Personal goals accept positive amounts or months with up to two decimal places. Zero commitments make a months-based target unavailable. Fixed INR progress remains available. Invalid goal edits leave the last valid setting saved and do not invalidate the score.
 
 ### Personalised insight rules
 
@@ -79,7 +79,7 @@ The four messages are recalculated from the actual inputs and selected target on
 | --- | --- |
 | Cash flow | Show the amount left, a break-even message or the deficit after investments. A deficit takes first priority. |
 | Debt burden | Show debt relative to assets and EMIs relative to pay. Flag positive debt with no assets, debt at least equal to positive assets, or an EMI share of at least 50%. With zero salary, show the monthly EMI amount. |
-| Emergency savings | Show the shortfall against target months × (essentials + EMIs), rounded to paise, or confirm the target is covered. Flag a shortfall with less than one month of coverage. Explain an undefined denominator or invalid target. |
+| Emergency savings | Show the personal gap (target less liquid savings, floored at zero) and coverage against the separate six-month scoring benchmark. Flag coverage below one month. |
 | Income allocation | Show essentials, lifestyle costs and investments as shares of pay, or as INR amounts when salary is zero. EMIs appear in the debt message. |
 
 Warnings appear in order of deficit, high debt burden and low reserves. Break-even cash flow, EMI shares above 10% but below 50%, and other reserve gaps follow before routine observations. Ties retain the topic order above.
@@ -88,11 +88,11 @@ These fixed rules cannot verify balances, predict future costs or account for de
 
 ### Current and projected scores
 
-Both columns use identical weights and the same emergency target. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the savings rate unchanged unless salary or other costs change. Crossing into a deficit still removes all savings points. Liquid savings, assets and debt stay fixed.
+Both columns use identical weights and the fixed six-month benchmark. The simulator recalculates personal targets using projected commitments in months mode and keeps the same rupee target in fixed mode. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the savings rate unchanged unless salary or other costs change. Crossing into a deficit still removes all savings points. Liquid savings, assets and debt stay fixed.
 
 With the fictional six-month example, Relocation changes **85 → 83**, while Career Switch and Increased Investments both leave the rounded score at **85**. Temporary Income Loss produces **85 → N/A**. Each side is assessed independently. If either score is undefined, the score change is also N/A. Both scores may be unavailable, for example when positive debt has no asset denominator.
 
-Scenario edits stay in memory and never replace the saved inputs or dashboard insights. Reset scenario clears the preset and overrides. Changing the shared target updates both columns and the dashboard.
+Scenario edits stay in memory and never replace the saved inputs or dashboard insights. Reset scenario clears the preset and overrides. Changing the shared personal goal updates both progress columns and dashboard insights without changing either score.
 
 ## Technology and architecture
 
@@ -110,7 +110,7 @@ The dashboard derives results from valid inputs. The simulator copies the curren
 
 ## Privacy
 
-The app saves the last valid eight inputs in plain JSON under `finsight.inputs.v1` in browser LocalStorage. FinSight has no backend or analytics and does not send the financial inputs to a server. Anyone with access to that browser profile can read them. The target and scenario edits are temporary and reset on reload. Storage restrictions can prevent persistence.
+The app saves the last valid inputs and any custom expenses in plain JSON under `finsight.inputs.v1` in browser LocalStorage. FinSight has no backend or analytics and does not send the financial inputs to a server. Anyone with access to that browser profile can read them. The goal mode and value are stored separately under `finsight.emergencyGoal.v1`. Existing records default to six months. Scenario edits reset on reload. Storage restrictions can prevent persistence.
 
 To remove personal values, reset to demo data or close the app and clear site data for its origin. Keep real financial records, browser storage dumps and personal screenshots out of Git.
 

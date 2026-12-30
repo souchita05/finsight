@@ -1,9 +1,10 @@
+import type { Goal } from '../calculations/goal'
 import type { Finances } from '../calculations'
 import { assess, insights, rating } from '../calculations/health'
 import { inr } from './Charts'
 
-export default function Health({ data, target }: { data: Finances | null, target: number }) {
-  const health = assess(data, target)
+export default function Health({ data, goal }: { data: Finances | null, goal: Goal | null }) {
+  const health = assess(data)
   const { score, parts, reasons } = health
   const color = score === null ? 'text-slate-400' : score >= 80 ? 'text-emerald-300' :
     score >= 60 ? 'text-sky-300' : score >= 40 ? 'text-amber-300' : 'text-rose-300'
@@ -29,7 +30,7 @@ export default function Health({ data, target }: { data: Finances | null, target
         <div>
           <h2 className="mb-4 text-lg font-semibold">Your financial insights</h2>
           <ul className="grid gap-4 sm:grid-cols-2">
-            {data ? insights(data, health, inr.format).map(item => (
+            {data ? insights(data, health, inr.format, goal).map(item => (
               <li key={item.title} className="rounded-xl border border-slate-700/60 bg-slate-950/25 p-4">
                 <h3 className={'mb-1 text-sm font-semibold ' + (item.priority >= 3 ? 'text-rose-300' :
                   item.priority ? 'text-amber-200' : 'text-emerald-300')}>
@@ -53,7 +54,7 @@ export default function Health({ data, target }: { data: Finances | null, target
         </div>
         <p className="text-sm text-slate-300">Each component stays between zero and its maximum. Only the total is rounded to the nearest integer. 0–39 Vulnerable · 40–59 Needs Attention · 60–79 Good · 80–100 Strong.</p>
       </details>
-      <p className="mt-3 text-xs leading-5 text-slate-400">This illustrative assessment uses the figures you provide and configurable assumptions, including your emergency fund target. It is neither a credit score nor a professional financial assessment.</p>
+      <p className="mt-3 text-xs leading-5 text-slate-400">This illustrative assessment uses the figures you provide and a fixed six-month emergency benchmark. Your personal goal does not affect the score. It is neither a credit score nor a professional financial assessment.</p>
     </section>
   )
 }

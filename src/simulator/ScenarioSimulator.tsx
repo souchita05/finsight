@@ -1,3 +1,4 @@
+import { progress, type Goal } from '../calculations/goal'
 import { assess } from '../calculations/health'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
@@ -17,6 +18,9 @@ const metrics = [
   ['savingsRate', 'Savings rate', '%'],
   ['emiToIncome', 'EMI-to-income ratio', '%'],
   ['emergencyCoverage', 'Emergency fund coverage', ' months'],
+  ['targetAmount', 'Personal target', ''],
+  ['achieved', 'Goal achieved', '%'],
+  ['remaining', 'Still needed', ''],
 ] as const
 
 function format(value: number | null, unit: string) {
@@ -25,11 +29,11 @@ function format(value: number | null, unit: string) {
   return unit ? value.toFixed(2) + unit : inr.format(value)
 }
 
-function Comparison({ current, projected, target }: { target: number, current: Finances, projected: Finances | null }) {
-  const baseline = assess(current, target)
-  const scenario = assess(projected, target)
-  const before = { ...baseline.metrics!, score: baseline.score }
-  const after = projected && { ...scenario.metrics!, score: scenario.score }
+function Comparison({ current, projected, goal }: { goal: Goal | null, current: Finances, projected: Finances | null }) {
+  const baseline = assess(current)
+  const scenario = assess(projected)
+  const before = { ...baseline.metrics!, ...progress(current, goal), score: baseline.score }
+  const after = projected && { ...scenario.metrics!, ...progress(projected, goal), score: scenario.score }
   return (
     <div aria-live="polite" className="min-w-0">
       <div className="grid grid-cols-3 text-right text-xs font-medium uppercase tracking-wider text-slate-400 md:grid-cols-4">
@@ -40,13 +44,13 @@ function Comparison({ current, projected, target }: { target: number, current: F
         const a = before[key]
         const b = after?.[key] ?? null
         const delta = a === null || b === null ? null : Number((b - a).toFixed(2))
-        const favorable = delta !== null && (key === 'emiToIncome' ? delta < 0 : delta > 0)
+        const favorable = delta !== null && (key === 'emiToIncome' || key === 'remaining' ? delta < 0 : delta > 0)
         return (
           <div key={key} className="grid grid-cols-3 items-center gap-y-2 border-b border-slate-700/70 py-4 text-right text-sm wrap-anywhere md:grid-cols-4">
             <h3 className="col-span-3 text-left font-medium md:col-span-1">{label}</h3>
             <span className="text-slate-300">{format(a, unit)}</span>
             <strong>{format(b, unit)}</strong>
-            <span className={!delta ? 'text-slate-400' : favorable ? 'text-emerald-300' : 'text-rose-300'}>
+            <span className={!delta || key === 'targetAmount' ? 'text-slate-400' : favorable ? 'text-emerald-300' : 'text-rose-300'}>
               {delta === null ? 'N/A' : delta === 0 ? 'Unchanged' :
                 (delta > 0 ? 'Up ' : 'Down ') + format(Math.abs(delta), unit === '%' ? ' pp' : unit)}
             </span>
@@ -55,12 +59,12 @@ function Comparison({ current, projected, target }: { target: number, current: F
       })}
       {baseline.reasons.length > 0 && <p className="text-sm text-amber-200">Current score N/A. {baseline.reasons.join(' ')}</p>}
       {scenario.reasons.length > 0 && <p className="text-sm text-amber-200">Projected score N/A. {projected ? scenario.reasons.join(' ') : 'Complete the five projected amounts.'}</p>}
-      <p className="mt-3 text-xs leading-5 text-slate-400">pp = percentage points. A lower EMI share leaves more income available. N/A indicates missing inputs or an undefined ratio.</p>
+      <p className="mt-3 text-xs leading-5 text-slate-400">Both scores use six months. {goal && (goal.mode === 'fixed' ? 'The INR goal stays fixed.' : 'Each target follows its monthly commitments.')} pp = percentage points. A lower EMI share leaves more income available. N/A indicates missing inputs or an undefined ratio.</p>
     </div>
   )
 }
 
-export default function ScenarioSimulator({ current, target }: { target: number, current: Finances | null }) {
+export default function ScenarioSimulator({ current, goal }: { goal: Goal | null, current: Finances | null }) {
   const [preset, setPreset] = useState<Preset | null>(null)
   const [drafts, setDrafts] = useState<Partial<Record<MonthlyField, string>>>({})
   const [focused, setFocused] = useState<MonthlyField | null>(null)
@@ -116,7 +120,7 @@ export default function ScenarioSimulator({ current, target }: { target: number,
             )
           })}
         </fieldset>
-        <Comparison target={target} current={current} projected={valid ? projected : null} />
+        <Comparison goal={goal} current={current} projected={valid ? projected : null} />
       </div>
     </section>
   )

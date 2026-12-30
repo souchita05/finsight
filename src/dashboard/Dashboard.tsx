@@ -1,5 +1,5 @@
-import { expenseTotals } from '../calculations/expenses'
-import { useState } from 'react'
+import { useGoal } from '../inputs/useGoal'
+
 import Health from './Health'
 import ScenarioSimulator from '../simulator/ScenarioSimulator'
 import { ChartNoAxesCombined, Wallet, Shield, PiggyBank, Landmark, TrendingUp, CreditCard } from 'lucide-react'
@@ -27,8 +27,8 @@ const metrics = [
 ] as const
 
 export default function Dashboard() {
-  const [draft, setDraft] = useState('6')
-  const target = Number(draft)
+  const personal = useGoal()
+
   const form = useFinances()
   const { data } = form
   const results = data && calculate(data)
@@ -38,12 +38,12 @@ export default function Dashboard() {
         <ChartNoAxesCombined className="rounded-xl bg-emerald-400 p-2 text-slate-950" size={40} />
         <span className="text-2xl font-bold tracking-tight">FinSight</span>
         <span className="ml-auto rounded-full bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300" role="status">
-          {!data ? 'Fix inputs to save' : form.storageError ? 'Local storage unavailable' :
-            form.isDemo ? 'Fictional demo data' : 'Saved in this browser'}
+          {!data ? 'Fix inputs to save' : form.storageError || personal.storageError ? 'Local storage unavailable' :
+            form.isDemo ? 'Fictional demo inputs' : 'Saved in this browser'}
         </span>
       </header>
       <h1 className="text-3xl font-semibold tracking-tight">Financial overview</h1>
-      <Health data={data} target={target} />
+      <Health data={data} goal={personal.goal} />
       <div aria-live="polite" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {metrics.map(([key, label, Icon, suffix]) => {
           const value = results?.[key]
@@ -65,7 +65,7 @@ export default function Dashboard() {
       {!data && <p role="alert">Correct the highlighted inputs to update your overview.</p>}
       {data && data.salary === 0 && <p>Income ratios are unavailable with zero salary.</p>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(405px,0.8fr)_1.2fr]">
-        <FinancialInputs {...form} />
+        <FinancialInputs {...form} reset={() => { form.reset(); personal.reset() }} />
         <div className="min-w-0 space-y-4">
           {data && results && (
             <>
@@ -73,10 +73,10 @@ export default function Dashboard() {
               <Balances data={data} />
             </>
           )}
-          <EmergencyGoal draft={draft} setDraft={setDraft} coverage={results?.emergencyCoverage} monthly={data ? expenseTotals(data).required : 0} />
+          <EmergencyGoal data={data} state={personal} coverage={results?.emergencyCoverage} />
         </div>
       </div>
-      <ScenarioSimulator target={target} current={data} />
+      <ScenarioSimulator goal={personal.goal} current={data} />
     </main>
   )
 }
