@@ -63,6 +63,37 @@ With no debt, the debt component earns 15 even when assets are zero. Positive de
 
 The score and rule-based insights depend on user-provided information and configurable assumptions. They are illustrative and do not constitute a credit score or professional financial assessment.
 
+### Reading the score
+
+Savings points rise linearly from 0% to 20%. A negative monthly surplus overrides a positive savings rate, even if investments are high. Emergency points rise linearly until the selected target is met. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
+
+For the fictional example, the six-month target is ₹2,28,000. The four components contribute 30, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing only the target to twelve months gives **75/100 (Good)**.
+
+Zero pay makes both income ratios undefined. If essentials and EMIs are both zero, emergency coverage is undefined. Neither case earns a substitute score. A target must be finite, at least 0.01 months and yield a finite target amount.
+
+### Personalised insight rules
+
+The four messages are recalculated from the actual inputs and selected target on every valid edit. Invalid financial inputs pause the insights until corrected. A valid zero can still produce meaningful messages even when the overall score is unavailable.
+
+| Topic | Rule |
+| --- | --- |
+| Cash flow | Show the amount left, a break-even message or the deficit after investments. A deficit takes first priority. |
+| Debt burden | Show debt relative to assets and EMIs relative to pay. Flag positive debt with no assets, debt at least equal to positive assets, or an EMI share of at least 50%. With zero salary, show the monthly EMI amount. |
+| Emergency savings | Show the shortfall against target months × (essentials + EMIs), rounded to paise, or confirm the target is covered. Flag a shortfall with less than one month of coverage. Explain an undefined denominator or invalid target. |
+| Income allocation | Show essentials, lifestyle costs and investments as shares of pay, or as INR amounts when salary is zero. EMIs appear in the debt message. |
+
+Warnings appear in order of deficit, high debt burden and low reserves. Break-even cash flow, EMI shares above 10% but below 50%, and other reserve gaps follow before routine observations. Ties retain the topic order above.
+
+These fixed rules cannot verify balances, predict future costs or account for dependants, income stability, loan terms or personal risk tolerance. A high total can coexist with a warning. Percentages in insights are rounded to one decimal and can exceed 100% when outflows exceed pay. The rules do not recommend financial products.
+
+### Current and projected scores
+
+Both columns use identical weights and the same emergency target. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the savings rate unchanged unless salary or other costs change. Crossing into a deficit still removes all savings points. Liquid savings, assets and debt stay fixed.
+
+With the fictional six-month example, Relocation changes **85 → 83**, while Career Switch and Increased Investments both leave the rounded score at **85**. Temporary Income Loss produces **85 → N/A**. Each side is assessed independently. If either score is undefined, the score change is also N/A. Both scores may be unavailable, for example when positive debt has no asset denominator.
+
+Scenario edits stay in memory and never replace the saved inputs or dashboard insights. Reset scenario clears the preset and overrides. Changing the shared target updates both columns and the dashboard.
+
 ## Technology and architecture
 
 React 19 and TypeScript power the interface. Vite 6 builds the application, Tailwind CSS 4 provides responsive styling, Recharts 3 renders charts and Lucide supplies icons.

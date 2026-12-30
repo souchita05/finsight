@@ -168,3 +168,47 @@ test('emergency coverage includes EMI even without essential expenses', () => {
   assert.equal(calculate({ ...demo, essential: 0 }).emergencyCoverage, 20)
   assert.equal(calculate({ ...demo, emi: 0 }).emergencyCoverage, 16 / 3)
 })
+
+test('component weights and half-point ties round correctly', () => {
+  assert.deepEqual(health().parts.map(p => p.weight), [30, 30, 25, 15])
+  const input = { salary: 100, essential: 72, lifestyle: 0, investments: 0, emi: 28,
+    liquid: 0, assets: 100, debt: 55 }
+  assert.equal(assess(input, 6).score, 21)
+  assert.equal(assess({ ...input, debt: 55.01 }, 6).score, 20)
+  for (const threshold of [40, 60, 80]) {
+    // Base score 25 for EMI, zero for debt, up to 30 each for savings and reserves.
+    const savings = threshold === 40 ? 0 : 20
+    const required = 100 - savings
+    const liquid = (threshold - 0.5 - 25 - savings * 1.5) * required / 5
+    const values = { ...input, essential: required, emi: 0, assets: 1000, debt: 1000, liquid }
+    assert.equal(assess(values, 6).score, threshold)
+    assert.equal(assess({ ...values, liquid: liquid - 0.01 }, 6).score, threshold - 1)
+  }
+})
+
+test('actual insight amounts, priority and target changes use current inputs', () => {
+  const messages = (input, target = 6) => insights(input, assess(input, target), String)
+  const find = (items, title) => items.find(item => item.title === title).text
+  const items = messages(demo)
+  assert.match(find(items, 'Cash flow'), /25000 remains/)
+  assert.match(find(items, 'Emergency savings'), /68000 more/)
+  assert.match(find(items, 'Debt burden'), /37.5%.*8.4%/)
+  assert.match(find(items, 'Income allocation'), /31.6%.*12.6%.*21.1%/)
+  assert.match(find(messages(demo, 4), 'Emergency savings'), /cover the 4-month target/)
+  assert.match(find(messages({ ...demo, salary: 70000 }), 'Cash flow'), /breaks even/)
+  assert.match(messages({ ...demo, salary: 50000 })[0].text, /exceed pay by 20000/)
+  assert.match(find(messages({ ...demo, salary: 0 }), 'Income allocation'), /30000.*12000.*20000 per month/)
+  assert.match(find(messages({ ...demo, essential: 0, emi: 0 }), 'Emergency savings'), /undefined/)
+})
+
+test('scenario scores use one target, allow N/A on either side and preserve inputs', () => {
+  const actual = Object.freeze({ ...demo })
+  for (const [preset, score] of [['Career Switch',85], ['Relocation',83],
+    ['Increased Investments',85], ['Temporary Income Loss',null]]) {
+    assert.equal(assess(project(actual, preset), 6).score, score)
+  }
+  assert.equal(assess(project(actual, null, { essential: 0, emi: 0 }), 6).score, null)
+  assert.equal(assess(project(actual, 'Relocation'), 12).score, 73)
+  assert.equal(assess(project({ ...actual, salary: 0 }, null, { salary: 95000 }), 6).score, 85)
+  assert.deepEqual(actual, demo)
+})

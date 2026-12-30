@@ -43,8 +43,9 @@ export function assess(input: Partial<Finances> | null, target: number) {
       (debt === null ? '' : (debt * 100).toFixed(2) + '%. ') +
       'Full points with no debt, falling evenly to zero when debt equals or exceeds assets.'),
   ]
+  // Absorb floating-point noise at half-point ties before rounding the total.
   const score = parts.some(p => p.points === null) ? null :
-    Math.round(parts.reduce((total, p) => total + p.points!, 0))
+    Math.round(parts.reduce((total, p) => total + p.points!, 0) + 100 * Number.EPSILON)
   return { score, parts, reasons, metrics, debt, goal }
 }
 
