@@ -32,6 +32,16 @@ Enter non-negative amounts with up to two decimal places. Salary means monthly t
 
 This is a single-month snapshot. The model holds balances constant in projections and does not forecast interest, tax, investment returns or future withdrawals. Negative surplus and net worth are valid results.
 
+### Asset entry modes
+
+**Quick entry** uses the manual total and liquid savings. The total must already include the emergency amount. Existing records open in Quick mode.
+
+**Detailed entry** uses the sum of bank savings and cash, fixed deposits, stocks and mutual funds, EPF, PPF, gold and jewellery, property and other assets. Enter current values in INR, leaving unused categories blank. Report property before loan deductions because outstanding debt is subtracted separately. The allocation chart displays only positive balances.
+
+Only amounts explicitly earmarked from bank savings and cash, fixed deposits and accessible other assets count as liquid emergency savings. Each allocation is capped by validation at its own balance. No amount is earmarked automatically. An earmark is a subset of the balance and never increases total assets.
+
+Switching modes changes the figures used throughout the dashboard and simulator. The two drafts remain separate, with no conversion or initial allocation. Only valid values persist across reloads. Reset to Demo Data clears the breakdown and restores Quick mode.
+
 ## Calculation reference
 
 | Metric | Formula |
@@ -110,7 +120,7 @@ The dashboard derives results from valid inputs. The simulator copies the curren
 
 ## Privacy
 
-The app saves the last valid inputs and any custom expenses in plain JSON under `finsight.inputs.v1` in browser LocalStorage. FinSight has no backend or analytics and does not send the financial inputs to a server. Anyone with access to that browser profile can read them. The goal mode and value are stored separately under `finsight.emergencyGoal.v1`. Existing records default to six months. Scenario edits reset on reload. Storage restrictions can prevent persistence.
+The app saves the last valid inputs and any custom expenses in plain JSON under `finsight.inputs.v1` in browser LocalStorage. FinSight has no backend or analytics and does not send the financial inputs to a server. Anyone with access to that browser profile can read them. The active asset mode and last valid breakdown are stored under `finsight.assets.v1`. The goal mode and value are stored separately under `finsight.emergencyGoal.v1`. Existing records default to six months. Scenario edits reset on reload. Storage restrictions can prevent persistence.
 
 To remove personal values, reset to demo data or close the app and clear site data for its origin. Keep real financial records, browser storage dumps and personal screenshots out of Git.
 

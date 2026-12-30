@@ -1,3 +1,4 @@
+import { categories, type Breakdown } from '../calculations/assets'
 import { Bar, BarChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Finances } from '../calculations'
 
@@ -24,13 +25,31 @@ export function Allocation({ data, surplus }: { data: Finances, surplus: number 
     ...(surplus > 0 ? [{ name: 'Surplus', value: surplus, fill: '#a3e635' }] : []),
   ]
   const total = data.salary - Math.min(surplus, 0)
+  return <Distribution rows={rows} total={total} title="Income allocation"
+    caption={surplus < 0 ? 'Outflows' : 'Take-home'} deficit={Math.max(0, -surplus)} />
+}
+
+export function AssetAllocation({ detail, total }: { detail: Breakdown, total: number }) {
+  const rows = categories.map(([key, name, , fill]) => ({
+    name, fill, value: detail.balances[key] ?? 0,
+  })).filter(row => row.value > 0)
+  return <Distribution rows={rows} total={total} title="Asset allocation" caption="Total assets" />
+}
+
+function Distribution({ rows, total, title, caption, deficit = 0 }: {
+  rows: { name: string, fill: string, value: number }[]
+  total: number
+  title: string
+  caption: string
+  deficit?: number
+}) {
   return (
     <section className="card">
-      <h2 className="text-lg font-semibold">Income allocation</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <div className="mt-2 grid items-center gap-4 sm:grid-cols-[42%_1fr]">
         <div className="relative h-52 min-w-0">
           {total > 0 && <ResponsiveContainer width="100%" height="100%">
-            <PieChart accessibilityLayer title="Monthly allocation in rupees. Use arrow keys to explore.">
+            <PieChart accessibilityLayer title={title + " in rupees. Use arrow keys to explore."}>
               <Pie data={rows.filter(row => row.value > 0)} dataKey="value" nameKey="name" rootTabIndex={-1}
                 innerRadius="72%" outerRadius="96%" startAngle={90} endAngle={-270}
                 stroke="#101c32" strokeWidth={3} cornerRadius={4} isAnimationActive={false} />
@@ -38,10 +57,11 @@ export function Allocation({ data, surplus }: { data: Finances, surplus: number 
             </PieChart>
           </ResponsiveContainer>}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-xs text-slate-400">{surplus < 0 ? 'Outflows' : 'Take-home'}</span>
+            <span className="text-xs text-slate-400">{caption}</span>
             <strong className="max-w-28 text-center text-base wrap-anywhere">{inr.format(total)}</strong>
           </div>
         </div>
+        {!rows.length && <p className="text-sm text-slate-400">Enter a balance to see your allocation.</p>}
         <dl className="min-w-0 divide-y divide-slate-700/60 text-sm">
           {rows.map(row => (
             <div key={row.name} className="flex flex-wrap items-center justify-between gap-1 py-2">
@@ -53,8 +73,8 @@ export function Allocation({ data, surplus }: { data: Finances, surplus: number 
           ))}
         </dl>
       </div>
-      {surplus < 0 && <p role="alert" className="mt-3 rounded-lg bg-rose-400/10 p-3 text-sm text-rose-200">
-        Monthly deficit of {inr.format(-surplus)}. The chart shows total outflows.
+      {deficit > 0 && <p role="alert" className="mt-3 rounded-lg bg-rose-400/10 p-3 text-sm text-rose-200">
+        Monthly deficit of {inr.format(deficit)}. The chart shows total outflows.
       </p>}
     </section>
   )

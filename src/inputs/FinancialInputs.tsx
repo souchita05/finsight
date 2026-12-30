@@ -1,3 +1,4 @@
+import AssetInputs from './AssetInputs'
 import CustomExpenses from './CustomExpenses'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
@@ -22,7 +23,7 @@ const groups = [
 
 const amount = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 
-export default function FinancialInputs({ fields, invalid, change, reset, data, expenses }: ReturnType<typeof useFinances>) {
+export default function FinancialInputs({ fields, invalid, change, reset, assets, mismatch, expenses }: ReturnType<typeof useFinances>) {
   const [focused, setFocused] = useState<Field | null>(null)
   return (
     <form className="card space-y-5" onSubmit={event => event.preventDefault()}>
@@ -35,8 +36,10 @@ export default function FinancialInputs({ fields, invalid, change, reset, data, 
       {groups.map(([title, rows]) => (
         <fieldset key={title} className="min-w-0 space-y-3">
           <legend className="mb-3 text-xs font-semibold uppercase tracking-widest text-emerald-300">{title}</legend>
+          {title === 'Current balances' && <AssetInputs state={assets} />}
           {rows.map(([key, label]) => {
-            const error = invalid.includes(key)
+            if (assets.mode === 'detailed' && (key === 'assets' || key === 'liquid')) return null
+            const error = invalid.includes(key) || (key === 'liquid' && mismatch)
             const raw = fields[key]
             return (
               <div key={key}>
@@ -53,7 +56,7 @@ export default function FinancialInputs({ fields, invalid, change, reset, data, 
                       onChange={event => change(key, event.target.value)} />
                   </span>
                 </label>
-                {error && <p id={key + '-error'} className="mt-1 text-xs text-rose-300">Enter a valid amount of ₹0 or more with up to two decimal places.</p>}
+                {error && <p id={key + '-error'} className="mt-1 text-xs text-rose-300">{key === 'liquid' && mismatch ? 'Liquid emergency savings cannot exceed total assets.' : 'Enter a valid amount of ₹0 or more with up to two decimal places.'}</p>}
               </div>
             )
           })}
@@ -61,7 +64,7 @@ export default function FinancialInputs({ fields, invalid, change, reset, data, 
       ))}
       <CustomExpenses {...expenses} />
       <p className="text-xs leading-5 text-slate-400">Exclude EMIs and investments from expenses. Outstanding debt is the full amount you still owe.</p>
-      {data && data.assets < data.liquid && <p className="text-sm text-amber-300">Check total assets. They should include your liquid savings.</p>}
+
       <p className="text-xs leading-5 text-slate-300">Privacy · FinSight stores valid financial inputs locally in this browser. Anyone using this browser profile can see them. Reset to demo data before leaving a shared device.</p>
     </form>
   )

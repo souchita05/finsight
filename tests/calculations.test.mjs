@@ -339,3 +339,69 @@ test('personal goals change insights without changing either score', () => {
     assert.equal(assess(moved).score, 83)
   }
 })
+
+import { activeFinances, assetTotals } from '../src/calculations/assets.ts'
+import { readAssets } from '../src/inputs/storage.ts'
+
+const breakdown = {
+  balances: { bank: 100000, deposits: 200000, market: 300000, epf: 400000, ppf: 50000,
+    gold: 20000, property: 900000, other: 30000 },
+  emergency: { bank: 50000, deposits: 100000, other: 10000 },
+}
+
+test('all eight balances count once, including earmarked portions', () => {
+  assert.deepEqual(assetTotals(breakdown).totals, { assets: 2000000, liquid: 160000 })
+  assert.deepEqual(assetTotals({ ...breakdown, emergency: {} }).totals, { assets: 2000000, liquid: 0 })
+  assert.deepEqual(assetTotals({ balances: {}, emergency: {} }).totals, { assets: 0, liquid: 0 })
+  assert.deepEqual(assetTotals({ balances: { bank: 0.1, deposits: 0.2 }, emergency: { bank: 0.1 } }).totals,
+    { assets: 0.3, liquid: 0.1 })
+})
+
+test('earmarks cannot exceed each source even when the overall balance is sufficient', () => {
+  for (const key of ['bank', 'deposits', 'other']) {
+    const amount = breakdown.balances[key]
+    for (const value of [amount + 0.01, -1, NaN, Infinity, 0.001]) {
+      const bad = { ...breakdown, emergency: { [key]: value } }
+      assert.equal(activeFinances(demo, 'detailed', bad), null)
+      assert.ok(assetTotals(bad).errors[key])
+    }
+    assert.equal(assetTotals({ ...breakdown, emergency: { [key]: amount } }).totals.liquid, amount)
+  }
+  assert.equal(activeFinances({ ...demo, liquid: 900000 }, 'quick', breakdown), null)
+  assert.equal(assetTotals({ balances: { market: -1 }, emergency: {} }).totals, null)
+})
+
+test('asset storage keeps old manual figures, restores both modes and rejects bad records', () => {
+  assert.deepEqual(readSaved(JSON.stringify(named)), named)
+  for (const mode of ['quick', 'detailed']) {
+    const state = { mode, detail: breakdown }
+    assert.deepEqual(readAssets(JSON.stringify(state)), state)
+  }
+  for (const raw of [null, '{', JSON.stringify(demo), JSON.stringify({ mode: 'detailed',
+    detail: { ...breakdown, emergency: { bank: 200000 } } }), JSON.stringify({ mode: 'detailed',
+    detail: { ...breakdown, emergency: { property: 100 } } })]) {
+    assert.deepEqual(readAssets(raw), { mode: 'quick', detail: { balances: {}, emergency: {} } })
+  }
+})
+
+test('switching modes never carries a quick amount into detailed balances or changes either draft', () => {
+  const original = JSON.stringify([named, breakdown])
+  const detailed = activeFinances(named, 'detailed', breakdown)
+  assert.equal(detailed.assets, 2000000)
+  assert.equal(calculate(detailed).netWorth, 1700000)
+  assert.equal(calculate(detailed).emergencyCoverage, 4)
+  assert.equal(assess(detailed).score, 88)
+  assert.equal(project(detailed, 'Relocation').liquid, 160000)
+  assert.equal(progress(detailed, fixed(200000)).achieved, 80)
+  assert.deepEqual(activeFinances(named, 'quick', breakdown), named)
+  assert.equal(JSON.stringify([named, breakdown]), original)
+})
+
+test('detailed balances can yield negative net worth and zero emergency coverage', () => {
+  const actual = activeFinances(demo, 'detailed', { balances: { bank: 50000 }, emergency: {} })
+  assert.equal(calculate(actual).netWorth, -250000)
+  assert.equal(calculate(actual).emergencyCoverage, 0)
+  assert.equal(assess(actual).parts[1].points, 0)
+  assert.equal(assess(actual).parts[3].points, 0)
+  assert.match(insights(actual, assess(actual), String).find(i => i.title === 'Debt burden').text, /250000/)
+})

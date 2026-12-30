@@ -1,29 +1,9 @@
-import { useId, useState } from 'react'
-import { CircleHelp } from 'lucide-react'
+import Help from './Help'
 import type { Finances } from '../calculations'
 import { expenseTotals } from '../calculations/expenses'
 import { progress } from '../calculations/goal'
 import type { useGoal } from '../inputs/useGoal'
 import { inr } from './Charts'
-
-function Help({ label, text }: { label: string, text: string }) {
-  const id = useId()
-  const [open, setOpen] = useState(false)
-  return (
-    <span className="relative inline-flex items-center gap-1">
-      {label}
-      <button type="button" aria-label={'About ' + label} aria-describedby={id}
-        className="cursor-help rounded-full p-1 text-slate-300 hover:text-emerald-300"
-        onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-        onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
-        onBlur={() => setOpen(false)} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
-        <CircleHelp size={15} />
-      </button>
-      <span id={id} role="tooltip" hidden={!open}
-        className="absolute bottom-full left-0 z-20 w-52 rounded-lg border border-slate-600 bg-slate-950 p-3 text-xs font-normal leading-5 text-white shadow-lg">{text}</span>
-    </span>
-  )
-}
 
 export default function EmergencyGoal({ data, coverage, state }: {
   data: Finances | null
@@ -61,7 +41,7 @@ export default function EmergencyGoal({ data, coverage, state }: {
         {expenseTotals(data).required === 0 ? 'A months-based goal needs positive monthly commitments.' : 'Choose a duration that produces a target between one paisa and the supported currency limit.'}
       </p>}
       <dl className="space-y-2 text-sm text-slate-300 [&>div]:flex [&>div]:flex-wrap [&>div]:items-center [&>div]:justify-between [&>div]:gap-1 [&_dd]:font-medium [&_dd]:text-white">
-        <div><dt><Help label="Liquid emergency savings" text="Cash and savings readily available for emergencies. Enter this balance once in Financial inputs and include it in total assets." /></dt><dd>{money(data?.liquid ?? null)}</dd></div>
+        <div><dt><Help label="Liquid emergency savings" text="Cash and savings readily available for emergencies. This amount is already included in assets. Detailed entry uses only the amounts you earmark." /></dt><dd>{money(data?.liquid ?? null)}</dd></div>
         <div><dt>Monthly commitments</dt><dd>{money(data ? expenseTotals(data).required : null)}</dd></div>
         <div><dt><Help label="Emergency coverage" text="Liquid savings divided by monthly essentials, including custom Essential expenses, plus EMIs. Zero commitments make coverage undefined." /></dt><dd>{coverage == null ? 'N/A' : coverage.toFixed(2) + ' months'}</dd></div>
         <div><dt>Personal target</dt><dd>{money(targetAmount)}</dd></div>

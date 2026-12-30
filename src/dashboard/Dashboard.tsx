@@ -6,7 +6,7 @@ import { ChartNoAxesCombined, Wallet, Shield, PiggyBank, Landmark, TrendingUp, C
 import { calculate } from '../calculations'
 import FinancialInputs from '../inputs/FinancialInputs'
 import { useFinances } from '../inputs/useFinances'
-import { Allocation, Balances, inr } from './Charts'
+import { Allocation, AssetAllocation, Balances, inr } from './Charts'
 import EmergencyGoal from './EmergencyGoal'
 
 const descriptions = {
@@ -71,6 +71,7 @@ export default function Dashboard() {
             <>
               <Allocation data={data} surplus={results.monthlySurplus} />
               <Balances data={data} />
+              {form.assets.mode === 'detailed' && <AssetAllocation detail={form.assets.detail} total={data.assets} />}
             </>
           )}
           <EmergencyGoal data={data} state={personal} coverage={results?.emergencyCoverage} />
