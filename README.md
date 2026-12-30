@@ -1,152 +1,192 @@
-# FinSight · v1.1 development
+# FinSight — Understand your money. Plan your next move.
 
-A browser-based financial health dashboard for young salaried professionals in India. All amounts use INR and Indian digit grouping.
+[Live application](https://souchita05.github.io/finsight/) · [Release history](CHANGELOG.md) · [Screenshots](#visual-walkthrough)
 
-## Problem and audience
+## Product overview
 
-A salary figure alone cannot tell someone how much remains after loan payments, how long emergency savings would last, or whether a move would strain their budget. FinSight brings monthly cash flow and current balances together so users can compare decisions without changing their saved figures.
+A salary, a bank balance and a list of loan payments answer different questions. For young salaried professionals in India, it can be hard to tell how much money is free each month or how long savings would last after an income change.
 
-## Try it locally
+FinSight brings monthly cash flow and current balances into one INR snapshot. You can see what remains after investments, check emergency reserves and explore a decision before changing your budget.
 
-Use Node.js 22.13+ on the 22.x line or Node.js 24, with npm. From the project root run
+**Version status** — This guide covers unreleased v1.1 on `feature/v1.1`. The live link follows `main`. Run this branch locally to try the screens below.
+
+![FinSight welcome screen with personal and demo entry options](docs/screenshots/welcome.png)
+
+## Product features
+
+| Question | What FinSight shows |
+| --- | --- |
+| Where does my salary go? | Income allocation and a monthly cash flow summary separate expenses, EMIs, investments and unallocated surplus. Add up to three named Essential or Lifestyle expenses. |
+| What do I own and owe? | Quick entry accepts totals. Detailed entry sums eight categories, shows asset allocation and tracks the portion earmarked for emergencies. Compare assets with debt and see net worth. |
+| How long could my reserves last? | Coverage in months, a personal goal in months or fixed INR, progress and the remaining gap. |
+| What deserves attention? | Six headline metrics, contextual insights and an expandable illustrative score. Circled question marks explain fields and calculations on hover, keyboard focus or tap. |
+| What would change if I moved or changed jobs? | The Life Decision Simulator compares one editable projection with current figures side by side. |
+
+## User journey
+
+1. **Welcome and financial inputs.** The opening screen keeps results hidden. Choose **Calculate my financial health** to enter or review figures. Use zero for a required amount that does not apply. **View my financial health** validates the form before saving personal inputs and opening the snapshot.
+2. **Financial snapshot and insights.** Review surplus, net worth, potential savings rate, investment rate, EMI burden and emergency coverage. **What this means for you** explains the figures. Set a personal emergency goal here or expand the score calculation.
+3. **Plan your next move.** Choose a scenario under **Planning your next big move?** Adjust projected salary, essentials, lifestyle costs, EMIs and investments. **Reset scenario** restores current figures. Choosing a different preset replaces the projection.
+
+**Editing and returning.** Choose **Edit financial inputs**, change the figures and submit again. Returning to welcome discards unsubmitted edits. Valid personal goal changes save separately. **Continue with saved financial data** opens the snapshot when a valid record is available.
+
+**Exploring safely.** **Explore demo** opens a fictional snapshot. Demo edits, goal changes and **Reset to Demo Data** stay in the demo session. Exit demo to return to welcome. Neither demo nor scenario changes overwrite saved personal figures.
+
+## Visual walkthrough
+
+All screenshots use fictional data. The detailed example splits the demo totals across categories.
+
+### Guided inputs
+
+![Monthly cash flow and quick balance fields with fictional INR amounts](docs/screenshots/inputs.png)
+
+### Financial snapshot and insights
+
+With ₹95,000 take-home pay, ₹50,000 in expenses including EMIs and ₹20,000 invested, ₹25,000 remains unallocated. The potential savings rate is 47.37%. The ₹1,60,000 reserve covers 4.21 months of commitments.
+
+![Snapshot showing ₹25,000 surplus, ₹5,00,000 net worth, a score of 85 and four contextual insights](docs/screenshots/snapshot.png)
+
+### Detailed asset breakdown
+
+The ₹8,00,000 total already includes ₹1,00,000 earmarked from bank savings and ₹60,000 from fixed deposits.
+
+![Allocation of ₹8,00,000 across eight fictional asset balances](docs/screenshots/assets.png)
+
+<details>
+<summary>View the detailed entry fields and emergency allocations</summary>
+
+![Detailed balances with separate emergency portions for accessible assets](docs/screenshots/asset-inputs.png)
+
+</details>
+
+### Life Decision Simulator
+
+In this relocation example, monthly costs rise by ₹8,400. Surplus falls to ₹16,600 and a six-month personal target rises from ₹2,28,000 to ₹2,64,000.
+
+![Relocation comparison with editable projected amounts and a score change from 85 to 83](docs/screenshots/simulator.png)
+
+## Technical documentation
+
+### Architecture
+
+FinSight is a client-side React 19 and TypeScript 5.9 application built with Vite 6. Tailwind CSS 4 styles the interface, Recharts 3 draws the charts and Lucide React supplies icons. React hooks manage drafts and persistence. The dashboard and simulator share pure TypeScript calculations.
+
+| Path | Responsibility |
+| --- | --- |
+| [src/main.tsx](src/main.tsx) and [src/App.tsx](src/App.tsx) | Mount React, manage the welcome, form and results screens, and load the dashboard on demand |
+| [src/inputs](src/inputs) | Parse INR, validate forms, manage custom expenses, asset drafts and browser storage |
+| [src/calculations](src/calculations) | Aggregate expenses and assets, calculate metrics, goals, scores, insights and projections |
+| [src/dashboard](src/dashboard) | Render metrics, charts, monthly cash flow, emergency goals, help and score breakdown. Holds the fictional sample |
+| [src/simulator](src/simulator) | Manage projected inputs and display comparisons |
+| [tests](tests) | Node unit tests and Playwright browser journeys |
+| [docs/screenshots](docs/screenshots) | Demo-only images linked from this guide |
+
+### Run locally
+
+Use Node.js 24 (the CI version), npm and a checkout containing the local feature branch. From the repository root run
 
 ```sh
+git switch feature/v1.1
 npm ci
 npm run dev
 ```
 
-Open the local URL Vite prints. No account, API keys, database or environment file is required. Use the same browser profile, hostname and port to revisit saved figures.
-
-Start at **How financially healthy are you?**. Choose **Calculate my financial health** to enter or review your figures. **View my financial health** validates the inputs, saves them in this browser and opens your snapshot. Returning users can select **Continue with saved financial data** to open the snapshot directly. Opening or reloading FinSight always shows the welcome screen.
-
-**Explore demo** uses fictional figures in memory. Editing demo figures, goals or assets never replaces personal records. Exit demo to return to the welcome screen. The demo salary of ₹95,000 leaves ₹25,000 after all monthly outflows. Liquid savings cover 4.21 months and the fixed six-month scoring benchmark gives a score of 85/100. Select **Relocation** to see projected surplus fall to ₹16,600. **Reset scenario** returns the projection to current figures. In demo mode, **Reset to Demo Data** restores the example and six-month goal.
-
-## Product features
-
-- Review six metrics and contextual observations before exploring the optional score breakdown.
-- Inspect the allocation doughnut and compare assets against outstanding debt. Use Tab and the arrow keys to explore chart tooltips. The values also appear as text.
-- Set a personal goal in months or fixed INR. Monthly commitments include base essentials, custom Essential expenses and EMIs. A months-based goal tracks these commitments. A fixed amount stays constant.
-- Compare current and projected cash flow, income ratios, emergency coverage and score. Presets illustrate a 20% salary increase, a 20% increase in both expense categories, a 25% investment increase or temporary zero salary. Every projected monthly amount is editable.
-
-## Inputs and assumptions
-
-Enter non-negative amounts with up to two decimal places. Salary means monthly take-home pay. Separate essential and lifestyle expenses from EMIs (equated monthly instalments) and investments. Record each outflow once. Liquid emergency savings are already part of total assets. Outstanding debt is the remaining balance across loans, distinct from monthly payments.
-
-This is a single-month snapshot. The model holds balances constant in projections and does not forecast interest, tax, investment returns or future withdrawals. Negative surplus and net worth are valid results.
-
-### Asset entry modes
-
-**Quick entry** uses the manual total and liquid savings. The total must already include the emergency amount. Existing records open in Quick mode.
-
-**Detailed entry** uses the sum of bank savings and cash, fixed deposits, stocks and mutual funds, EPF, PPF, gold and jewellery, property and other assets. Enter current values in INR, leaving unused categories blank. Report property before loan deductions because outstanding debt is subtracted separately. The allocation chart displays only positive balances.
-
-Only amounts explicitly earmarked from bank savings and cash, fixed deposits and accessible other assets count as liquid emergency savings. Each allocation is capped by validation at its own balance. No amount is earmarked automatically. An earmark is a subset of the balance and never increases total assets.
-
-Switching modes changes the figures used throughout the dashboard and simulator. The two drafts remain separate, with no conversion or initial allocation. Only valid values persist across reloads. Reset to Demo Data affects only the demo session.
-
-## Calculation reference
-
-| Metric | Formula |
-| --- | --- |
-| Total expenses | Essentials + lifestyle + custom expenses + EMIs |
-| Remaining income | Take-home salary − total expenses |
-| Unallocated monthly surplus | Remaining income − investments |
-| Potential Savings Rate | (Investments + unallocated surplus) ÷ take-home salary × 100 |
-| EMI share | EMIs ÷ salary × 100 |
-| Emergency coverage | Liquid savings ÷ (essentials + EMIs), in months |
-| Net worth | Total assets − outstanding debt |
-| Investment rate | Investments ÷ salary × 100 |
-| Emergency progress | Liquid savings ÷ personal target amount × 100 |
-
-Unallocated surplus is money left to spend or save. The Potential Savings Rate includes this amount without assuming it was actually saved. Cash arithmetic uses integer paise. A zero denominator gives **N/A**. The progress bar fills at 100% while the label can exceed it. During a deficit, the doughnut shows actual outflows and a separate warning reports the shortfall.
-
-### Illustrative financial health score
-
-Each component is clamped between zero and its weight. Rates in this table are percentages. The final sum is rounded once to the nearest integer.
-
-| Component | Maximum | Points before clamping |
-| --- | ---: | --- |
-| Potential savings | 20 | 20 × potential savings rate ÷ 20, or zero with a deficit |
-| Monthly cash flow flexibility | 10 | 10 × (unallocated surplus ÷ take-home pay × 100) ÷ 10, or zero with a deficit |
-| Emergency fund | 30 | 30 × months covered ÷ 6 |
-| EMI share | 25 | 25 × (50 − EMI share) ÷ 40 |
-| Debt burden | 15 | 15 × (1 − debt ÷ assets) |
-
-With no debt, the debt component earns 15 even when assets are zero. Positive debt with zero assets earns zero debt points even though the ratio itself is undefined. Missing financial inputs or undefined required ratios produce **N/A** with an explanation.
-
-**80–100** Strong · **60–79** Good · **40–59** Needs Attention · **0–39** Vulnerable
-
-The score and rule-based insights depend on user-provided information and configurable assumptions. They are illustrative and unvalidated and do not constitute a credit score or professional financial assessment.
-
-### Reading the score
-
-Potential savings points rise linearly from 0% to 20%. Flexibility points rise linearly from 0% to 10%. Both measures include unallocated surplus, but only potential savings includes investments. They overlap and neither verifies actual savings. A deficit triggers a warning and zeros both components regardless of the total score. Emergency points rise linearly until six months of coverage. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
-
-For the fictional example, the six-month target is ₹2,28,000. The five components contribute 20, 10, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing the personal goal to twelve months raises the target to ₹4,56,000 and leaves the score at **85/100 (Strong)**.
-
-Zero pay makes income-based ratios undefined. If essentials and EMIs are both zero, emergency coverage is undefined. Neither case earns a substitute score. Personal goals accept positive amounts or months with up to two decimal places. Zero commitments make a months-based target unavailable. Fixed INR progress remains available. Invalid goal edits leave the last valid setting saved and do not invalidate the score.
-
-### Personalised insight rules
-
-The four messages are recalculated from the actual inputs and selected target on every valid edit. Invalid financial inputs pause the insights until corrected. A valid zero can still produce meaningful messages even when the overall score is unavailable.
-
-| Topic | Rule |
-| --- | --- |
-| Cash flow | Show the amount left, a break-even message or the deficit after investments. A deficit takes first priority. |
-| Debt burden | Show debt relative to assets and EMIs relative to pay. Flag positive debt with no assets, debt at least equal to positive assets, or an EMI share of at least 50%. With zero salary, show the monthly EMI amount. |
-| Emergency savings | Show the personal gap (target less liquid savings, floored at zero) and coverage against the separate six-month scoring benchmark. Flag coverage below one month. |
-| Income allocation | Show essentials, lifestyle costs and investments as shares of pay, or as INR amounts when salary is zero. EMIs appear in the debt message. |
-
-Warnings appear in order of deficit, high debt burden and low reserves. Break-even cash flow, EMI shares above 10% but below 50%, and other reserve gaps follow before routine observations. Ties retain the topic order above.
-
-These fixed rules cannot verify balances, predict future costs or account for dependants, income stability, loan terms or personal risk tolerance. A high total can coexist with a warning. Percentages in insights are rounded to one decimal and can exceed 100% when outflows exceed pay. The rules do not recommend financial products.
-
-### Current and projected scores
-
-Both columns use identical weights and the fixed six-month benchmark. The simulator recalculates personal targets using projected commitments in months mode and keeps the same rupee target in fixed mode. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the potential savings rate unchanged unless salary or other costs change. Higher contributions can reduce flexibility points. A deficit removes both savings and flexibility points. Liquid savings, assets and debt stay fixed.
-
-With the fictional six-month example, Relocation changes **85 → 83**, while Career Switch and Increased Investments both leave the rounded score at **85**. Temporary Income Loss produces **85 → N/A**. Each side is assessed independently. If either score is undefined, the score change is also N/A. Both scores are unavailable when both columns have zero take-home income. Positive debt with zero assets earns zero debt points in each column.
-
-Scenario edits stay in memory and never replace the saved inputs or dashboard insights. Reset scenario clears the preset and overrides. Changing the shared personal goal updates both progress columns and dashboard insights without changing either score.
-
-## Technology and architecture
-
-React 19 and TypeScript power the interface. Vite 6 builds the application, Tailwind CSS 4 provides responsive styling, Recharts 3 renders charts and Lucide supplies icons.
-
-| Path | Responsibility |
-| --- | --- |
-| [src/calculations](src/calculations) | Pure financial formulas, validation, scoring, insight rules and scenario transformations |
-| [src/inputs](src/inputs) | INR entry, draft validation and browser storage |
-| [src/dashboard](src/dashboard) | Dashboard composition, demo data, charts, score and shared emergency target |
-| [src/simulator](src/simulator) | Separate projected drafts and side-by-side comparison |
-| [tests](tests) | Node test runner and deterministic fictional fixtures |
-
-The dashboard derives results from valid inputs. The simulator copies the current values, applies preset changes and manual overrides, then runs the same calculations with the same target. Scenario edits never write to the actual financial record.
-
-## Privacy
-
-The app saves the last valid inputs and any custom expenses in plain JSON under `finsight.inputs.v1` in browser LocalStorage. FinSight has no backend or analytics and does not send the financial inputs to a server. Anyone with access to that browser profile can read them. The active asset mode and last valid breakdown are stored under `finsight.assets.v1`. The goal mode and value are stored separately under `finsight.emergencyGoal.v1`. Existing records default to six months. Scenario edits reset on reload. Storage restrictions can prevent persistence.
-
-To remove personal values, close the app and clear site data for its origin. Keep real financial records, browser storage dumps and personal screenshots out of Git.
-
-## Verification
+Open the local URL printed by Vite. No account, API key or backend is required.
 
 ```sh
 npm test
-npm run lint
 npm run test:journey
+npm run lint
 npm run build
-npm run preview
+npm run preview -- --base /finsight/
 ```
 
-The browser regression suite uses installed Google Chrome and an isolated Vite server on port 5196. It checks entry validation, returning users, demo isolation and keyboard navigation on a mobile viewport.
+The browser suite needs installed Google Chrome and port 5196 free. Playwright starts its own server. The build runs TypeScript with `--noEmit` before Vite writes `dist/`. Open the preview server at `/finsight/`.
 
-The unit tests run TypeScript directly with Node's type stripping. They cover demo formulas, paise, large balances, zero denominators, invalid amounts, deficits, scenario isolation, score boundaries and insight ordering. ESLint checks source and tests. The build runs TypeScript checks and produces static files in `dist/`. Preview serves that build locally.
+### Financial formulas and assumptions
 
-For browser regression checks, edit each field, reload to verify persistence, check both reset buttons, inspect chart values with the keyboard and repeat at narrow and wide viewport widths. Use fictional inputs only.
+Enter non-negative INR amounts with up to two decimal places. Monetary totals use paise. Use monthly take-home pay after payroll deductions. Record each expense once, removing any named custom amount from its base category. Essentials and lifestyle below each include their own custom items.
 
-## Future roadmap
+| Metric | Calculation |
+| --- | --- |
+| Total monthly expenses | Essentials + lifestyle + monthly EMI payments |
+| Remaining income | Take-home pay − total monthly expenses |
+| Unallocated surplus | Remaining income − monthly investments |
+| Potential savings rate | 100 × (investments + surplus) / take-home pay |
+| Cash flow flexibility | 100 × surplus / take-home pay |
+| Investment rate | 100 × monthly investments / take-home pay |
+| EMI-to-income ratio | 100 × monthly EMIs / take-home pay |
+| Net worth | Total current assets − total outstanding debt balance |
+| Monthly essential commitments | Essentials + monthly EMIs |
+| Emergency coverage | Liquid emergency savings / monthly essential commitments |
+| Personal target | Months × monthly commitments, rounded to paise, or a fixed INR amount |
+| Goal progress and gap | 100 × liquid savings / target and max(target − liquid savings, 0) |
 
-- Automate browser regression tests across Chromium, Firefox and WebKit.
-- Reduce the initial chart bundle and track build size over time.
-- Validate keyboard and screen-reader flows with assistive technology users.
+**Balances.** An EMI is a monthly instalment. Outstanding debt is the balance still owed. Quick assets include liquid savings. Detailed entry sums bank savings and cash, fixed deposits, stocks and mutual funds, EPF, PPF, gold and jewellery, property and other assets. Blank detailed amounts count as zero. Only explicitly earmarked portions of bank savings and cash, fixed deposits and other assets count towards emergency savings. Each portion is limited to its balance. Switching modes preserves separate drafts and uses only the active one.
+
+**Edge cases.** A deficit or negative net worth retains its sign. Income allocation plots positive amounts and flags a deficit separately. Zero income makes income ratios unavailable. Zero commitments make coverage and a months-based target unavailable. A positive fixed target still works. Progress can exceed 100%, with the bar capped and the gap floored at zero. Undefined results display **N/A**.
+
+### Illustrative Financial Health Score
+
+Each row scales linearly between its endpoints. Clamp each component to its weight, sum the unrounded points and round the total once to the nearest integer.
+
+| Component | Weight | How points accrue |
+| --- | ---: | --- |
+| Potential savings rate | 20 | Zero at 0% or below, full at 20% or above |
+| Monthly cash flow flexibility | 10 | Zero at 0% or below, full at 10% or above |
+| Emergency coverage | 30 | Five points per month up to six months |
+| EMI-to-income | 25 | Full through 10%, falling to zero at 50% |
+| Debt-to-assets | 15 | Full with zero debt, falling to zero when debt equals or exceeds assets |
+
+A negative surplus zeros **both** savings and flexibility points. Zero assets and zero debt earn all 15 debt points. Positive debt with zero assets earns none. Missing required data, zero income or undefined coverage yields **N/A** for the overall score.
+
+The personal target defaults to six months. Changing it affects goal progress and insights only. Both current and projected scores always use the fixed six-month benchmark.
+
+Potential savings includes unallocated cash, which also drives flexibility. These measures overlap and neither verifies actual savings. The model is illustrative and unvalidated. It relies on self-reported values and offers no credit rating, professional assessment or product recommendation.
+
+### Insight rules and scenarios
+
+Insights prioritise deficits, positive debt at or above asset value, EMIs consuming at least half of income and reserves below one month. They explain cash left after investments, allocation, loan burden and the personal reserve gap separately from the scoring benchmark. These rules describe the entered month and cannot predict future costs or income.
+
+| Preset | Starting change |
+| --- | --- |
+| Career Switch | Salary +20% |
+| Relocation | Essentials and lifestyle +20% each, including custom costs once |
+| Change in Investments | Monthly investments +25% |
+| Temporary Income Loss | Salary set to zero |
+
+Projections hold asset balances, liquid reserves and outstanding debt constant. A months-based goal follows projected commitments. A fixed INR goal stays unchanged. The simulator recalculates the same metrics and score without saving projected values.
+
+### Privacy and compatibility
+
+Financial records stay in **unencrypted LocalStorage** for this browser profile and site origin. Anyone with access to that profile may see them. Clearing site data removes them. There is no account sync, analytics or financial data upload.
+
+| Key | Contents |
+| --- | --- |
+| `finsight.inputs.v1` | Original manual inputs and optional custom expenses. Valid v1.0 records work without custom categories |
+| `finsight.assets.v1` | Active mode and detailed draft. Older records start in quick mode without redistributing assets |
+| `finsight.emergencyGoal.v1` | Selected personal goal mode and value. Missing or invalid preferences default to six months |
+
+### GitHub Pages
+
+The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main` or manual dispatch on `main`. GitHub Actions installs locked dependencies, runs unit tests and ESLint, builds with the [Vite production base](vite.config.ts) of `/finsight/` and deploys the `dist/` artifact to GitHub Pages. Browser regressions run separately. Feature branch commits do not deploy.
+
+## Testing and quality assurance
+
+| v1.1 check | Verified result |
+| --- | --- |
+| Node unit tests | 49/49 passed, including a cross-check of 1,080 fictional financial combinations |
+| Playwright in Chrome | 8/8 passed, covering onboarding, validation, migration, editing, demo isolation, goals, scenarios, failed saves, charts and help |
+| Static checks and build | ESLint, TypeScript compilation and Vite production build passed |
+| Responsive layout | Tested at 320, 375, 768, 1024 and 1440 CSS pixels |
+| Automated accessibility review | Zero violations detected across tested states |
+
+**Limits of verification.** Viewport checks in Chrome leave cross-browser and physical mobile device testing open. Automated checks and keyboard tests cannot establish screen-reader usability. Manual screen-reader testing remains outstanding. The financial checks verify the implemented arithmetic. They do not validate the scoring model or secure unencrypted browser storage.
+
+## Future roadmap — v1.2
+
+- Combine multiple editable life decisions in one projection.
+- Simulate home, car, education and other loans.
+- Explore a detailed liability breakdown.
+- Download financial reports as PDFs.
+- Expand accessibility and cross-browser coverage and improve performance.
