@@ -26,7 +26,7 @@ export function Allocation({ data, surplus }: { data: Finances, surplus: number 
   ]
   const total = data.salary - Math.min(surplus, 0)
   return <Distribution rows={rows} total={total} title="Income allocation"
-    caption={surplus < 0 ? 'Outflows' : 'Take-home'} deficit={Math.max(0, -surplus)} />
+    caption={surplus < 0 ? 'Outflows' : 'Take-home'} />
 }
 
 export function AssetAllocation({ detail, total }: { detail: Breakdown, total: number }) {
@@ -36,12 +36,12 @@ export function AssetAllocation({ detail, total }: { detail: Breakdown, total: n
   return <Distribution rows={rows} total={total} title="Asset allocation" caption="Total assets" />
 }
 
-function Distribution({ rows, total, title, caption, deficit = 0 }: {
+function Distribution({ rows, total, title, caption }: {
   rows: { name: string, fill: string, value: number }[]
   total: number
   title: string
   caption: string
-  deficit?: number
+
 }) {
   return (
     <section className="card">
@@ -73,9 +73,7 @@ function Distribution({ rows, total, title, caption, deficit = 0 }: {
           ))}
         </dl>
       </div>
-      {deficit > 0 && <p role="alert" className="mt-3 rounded-lg bg-rose-400/10 p-3 text-sm text-rose-200">
-        Monthly deficit of {inr.format(deficit)}. The chart shows total outflows.
-      </p>}
+
     </section>
   )
 }

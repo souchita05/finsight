@@ -35,11 +35,15 @@ export function calculate(input: Finances) {
   const investments = paise(input.investments)
   const totals = expenseTotals(input)
   const required = paise(totals.required)
-  const surplus = salary - required - paise(totals.lifestyle) - investments
+  const expenses = required + paise(totals.lifestyle)
+  const remaining = salary - expenses
+  const surplus = remaining - investments
   const percent = (amount: number) => salary === 0 ? null : amount / salary * 100
   return {
+    totalExpenses: expenses / 100,
+    remainingIncome: remaining / 100,
     monthlySurplus: surplus / 100,
-    savingsRate: percent(investments + surplus),
+    savingsRate: percent(remaining),
     emiToIncome: percent(emi),
     emergencyCoverage: required === 0 ? null : paise(input.liquid) / required,
     netWorth: (paise(input.assets) - paise(input.debt)) / 100,

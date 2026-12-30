@@ -46,15 +46,17 @@ Switching modes changes the figures used throughout the dashboard and simulator.
 
 | Metric | Formula |
 | --- | --- |
-| Monthly surplus | Salary − essentials − lifestyle − EMIs − investments |
-| Savings rate | (Investments + surplus) ÷ salary × 100 |
+| Total expenses | Essentials + lifestyle + custom expenses + EMIs |
+| Remaining income | Take-home salary − total expenses |
+| Unallocated monthly surplus | Remaining income − investments |
+| Potential Savings Rate | (Investments + unallocated surplus) ÷ take-home salary × 100 |
 | EMI share | EMIs ÷ salary × 100 |
 | Emergency coverage | Liquid savings ÷ (essentials + EMIs), in months |
 | Net worth | Total assets − outstanding debt |
 | Investment rate | Investments ÷ salary × 100 |
 | Emergency progress | Liquid savings ÷ personal target amount × 100 |
 
-Cash arithmetic uses integer paise. A zero denominator gives **N/A**. The progress bar fills at 100% while the label can exceed it. During a deficit, the doughnut shows actual outflows and a separate warning reports the shortfall.
+Unallocated surplus is money left to spend or save. The Potential Savings Rate includes this amount without assuming it was actually saved. Cash arithmetic uses integer paise. A zero denominator gives **N/A**. The progress bar fills at 100% while the label can exceed it. During a deficit, the doughnut shows actual outflows and a separate warning reports the shortfall.
 
 ### Illustrative financial health score
 
@@ -62,7 +64,7 @@ Each component is clamped between zero and its weight. Rates in this table are p
 
 | Component | Maximum | Points before clamping |
 | --- | ---: | --- |
-| Savings | 30 | 30 × savings rate ÷ 20, or zero with a deficit |
+| Savings | 30 | 30 × potential savings rate ÷ 20, or zero with a deficit |
 | Emergency fund | 30 | 30 × months covered ÷ 6 |
 | EMI share | 25 | 25 × (50 − EMI share) ÷ 40 |
 | Debt burden | 15 | 15 × (1 − debt ÷ assets) |
@@ -75,7 +77,7 @@ The score and rule-based insights depend on user-provided information and config
 
 ### Reading the score
 
-Savings points rise linearly from 0% to 20%. A negative monthly surplus overrides a positive savings rate, even if investments are high. Emergency points rise linearly until six months of coverage. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
+Savings points rise linearly from 0% to 20%. A negative monthly surplus overrides a positive potential savings rate, even if investments are high. Emergency points rise linearly until six months of coverage. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
 
 For the fictional example, the six-month target is ₹2,28,000. The four components contribute 30, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing the personal goal to twelve months raises the target to ₹4,56,000 and leaves the score at **85/100 (Strong)**.
 
@@ -98,7 +100,7 @@ These fixed rules cannot verify balances, predict future costs or account for de
 
 ### Current and projected scores
 
-Both columns use identical weights and the fixed six-month benchmark. The simulator recalculates personal targets using projected commitments in months mode and keeps the same rupee target in fixed mode. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the savings rate unchanged unless salary or other costs change. Crossing into a deficit still removes all savings points. Liquid savings, assets and debt stay fixed.
+Both columns use identical weights and the fixed six-month benchmark. The simulator recalculates personal targets using projected commitments in months mode and keeps the same rupee target in fixed mode. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the potential savings rate unchanged unless salary or other costs change. Crossing into a deficit still removes all savings points. Liquid savings, assets and debt stay fixed.
 
 With the fictional six-month example, Relocation changes **85 → 83**, while Career Switch and Increased Investments both leave the rounded score at **85**. Temporary Income Loss produces **85 → N/A**. Each side is assessed independently. If either score is undefined, the score change is also N/A. Both scores may be unavailable, for example when positive debt has no asset denominator.
 

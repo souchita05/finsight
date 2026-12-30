@@ -1,3 +1,5 @@
+import Help from './Help'
+import MonthlyCashFlow from './MonthlyCashFlow'
 import { useGoal } from '../inputs/useGoal'
 
 import Health from './Health'
@@ -18,9 +20,9 @@ const descriptions = {
   emergencyCoverage: 'Months of essentials and EMIs covered',
 }
 const metrics = [
-  ['monthlySurplus', 'Monthly surplus', Wallet, ''],
+  ['monthlySurplus', 'Unallocated surplus', Wallet, ''],
   ['netWorth', 'Net worth', Landmark, ''],
-  ['savingsRate', 'Savings rate', PiggyBank, '%'],
+  ['savingsRate', 'Potential Savings Rate', PiggyBank, '%'],
   ['investmentRate', 'Investment rate', TrendingUp, '%'],
   ['emiToIncome', 'EMI-to-income ratio', CreditCard, '%'],
   ['emergencyCoverage', 'Emergency fund coverage', Shield, ' months'],
@@ -50,7 +52,9 @@ export default function Dashboard() {
           return (
             <section className="card flex min-w-0 flex-col gap-2 p-4" key={key}>
               <h2 className="flex min-h-10 justify-between gap-1 text-sm text-slate-300">
-                {label}<Icon size={18} className="shrink-0 text-emerald-300" />
+                {key === 'savingsRate' ?
+                  <Help label={label} text="(Monthly investments + unallocated surplus) ÷ take-home income × 100. This estimates how much could be saved, including investments. Actual savings may differ. With zero income the rate is unavailable." /> :
+                  <>{label}<Icon size={18} className="shrink-0 text-emerald-300" /></>}
               </h2>
               <p className={'wrap-anywhere text-xl font-semibold sm:text-2xl ' +
                 ((value ?? 0) < 0 ? 'text-rose-300' : suffix ? '' : 'text-emerald-300')}>
@@ -70,6 +74,7 @@ export default function Dashboard() {
           {data && results && (
             <>
               <Allocation data={data} surplus={results.monthlySurplus} />
+              <MonthlyCashFlow data={data} results={results} />
               <Balances data={data} />
               {form.assets.mode === 'detailed' && <AssetAllocation detail={form.assets.detail} total={data.assets} />}
             </>

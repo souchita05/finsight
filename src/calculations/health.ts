@@ -28,9 +28,9 @@ export function assess(input: Partial<Finances> | null) {
     return { name, weight, points, rule }
   }
   const parts = [
-    part('Savings rate', 30, savings === null ? null : deficit ? 0 : savings / 20,
+    part('Potential Savings Rate', 30, savings === null ? null : deficit ? 0 : savings / 20,
       (savings === null ? '' : savings.toFixed(2) + '%. ') +
-      'Points rise evenly from 0% to 20% savings. A monthly deficit earns zero.'),
+      'Points rise evenly from 0% to 20% potential savings. A monthly deficit earns zero.'),
     part('Emergency fund', 30, coverage === null ? null : coverage / benchmarkMonths,
       (coverage !== null ? coverage.toFixed(2) + ' of ' + benchmarkMonths + ' months. ' : '') +
       'Divide months covered by the fixed six-month benchmark and multiply by 30.'),

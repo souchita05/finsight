@@ -14,8 +14,8 @@ const fields = {
 }
 const metrics = [
   ['score', 'Health score', ' pts'],
-  ['monthlySurplus', 'Monthly surplus', ''],
-  ['savingsRate', 'Savings rate', '%'],
+  ['monthlySurplus', 'Unallocated surplus', ''],
+  ['savingsRate', 'Potential Savings Rate', '%'],
   ['emiToIncome', 'EMI-to-income ratio', '%'],
   ['emergencyCoverage', 'Emergency fund coverage', ' months'],
   ['targetAmount', 'Personal target', ''],

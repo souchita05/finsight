@@ -10,7 +10,7 @@ test('exact fictional INR inputs and all six metrics', () => {
   }
   assert.deepEqual(demo, data)
   assert.deepEqual(calculate(data), {
-    monthlySurplus: 25000, savingsRate: 45000 / 95000 * 100,
+    totalExpenses: 50000, remainingIncome: 45000, monthlySurplus: 25000, savingsRate: 45000 / 95000 * 100,
     emiToIncome: 8000 / 95000 * 100, emergencyCoverage: 160000 / 38000,
     netWorth: 500000, investmentRate: 20000 / 95000 * 100,
   })
@@ -158,7 +158,7 @@ test('large INR balances and paise preserve a small surplus and negative net wor
 test('zero outflows and salary have undefined ratios and no invented score', () => {
   const empty = Object.fromEntries(Object.keys(demo).map(key => [key, 0]))
   assert.deepEqual(calculate(empty), {
-    monthlySurplus: 0, netWorth: 0, savingsRate: null, emiToIncome: null,
+    totalExpenses: 0, remainingIncome: 0, monthlySurplus: 0, netWorth: 0, savingsRate: null, emiToIncome: null,
     emergencyCoverage: null, investmentRate: null,
   })
   assert.equal(assess(empty).score, null)
@@ -404,4 +404,22 @@ test('detailed balances can yield negative net worth and zero emergency coverage
   assert.equal(assess(actual).parts[1].points, 0)
   assert.equal(assess(actual).parts[3].points, 0)
   assert.match(insights(actual, assess(actual), String).find(i => i.title === 'Debt burden').text, /250000/)
+})
+
+test('cash flow includes custom costs and EMIs once, then subtracts investments', () => {
+  const result = calculate(named)
+  assert.equal(result.totalExpenses, 55000)
+  assert.equal(result.remainingIncome, 40000)
+  assert.equal(result.monthlySurplus, 20000)
+  const overinvested = calculate({ ...named, investments: 40000.01 })
+  assert.equal(overinvested.monthlySurplus, -0.01)
+  assert.equal(overinvested.savingsRate, result.savingsRate)
+  assert.equal(overinvested.remainingIncome, 40000)
+})
+
+test('cash flow preserves negative remaining income and undefined rates', () => {
+  const result = calculate({ ...named, salary: 0 })
+  assert.equal(result.remainingIncome, -55000)
+  assert.equal(result.monthlySurplus, -75000)
+  assert.equal(result.savingsRate, null)
 })
