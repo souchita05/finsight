@@ -1,18 +1,13 @@
 import { useEffect, useState } from 'react'
-import { defaultGoal, goalKey, readGoal, validGoal, type Goal } from '../calculations/goal'
+import { defaultGoal, goalKey, validGoal, type Goal } from '../calculations/goal'
 import { parseAmount } from './useFinances'
 
 function draftFor(goal: Goal) {
   return { mode: goal.mode, text: String(goal.value) }
 }
 
-function loadGoal() {
-  try { return draftFor(readGoal(localStorage.getItem(goalKey))) }
-  catch { return draftFor(defaultGoal) }
-}
-
-export function useGoal() {
-  const [draft, setDraft] = useState(loadGoal)
+export function useGoal(initial: Goal, persist: boolean) {
+  const [draft, setDraft] = useState(() => draftFor(initial))
   const [lastMonths, setLastMonths] = useState(defaultGoal.value)
   const [storageError, setStorageError] = useState(false)
   const candidate = { mode: draft.mode, value: draft.mode === 'months' ?
@@ -21,12 +16,12 @@ export function useGoal() {
   const goal = validGoal(candidate) ? candidate : null
   const serialized = goal && JSON.stringify(goal)
   useEffect(() => {
-    if (!serialized) return
+    if (!persist || !serialized) return
     try {
       localStorage.setItem(goalKey, serialized)
       setStorageError(false)
     } catch { setStorageError(true) }
-  }, [serialized])
+  }, [persist, serialized])
   return {
     goal, draft, storageError,
     edit: (text: string) => setDraft({ ...draft, text }),

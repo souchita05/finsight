@@ -4,7 +4,7 @@ import { inputs } from '../dashboard/explanations'
 import CustomExpenses from './CustomExpenses'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import type { Field } from '../calculations'
 import type { useFinances } from './useFinances'
 
@@ -25,23 +25,25 @@ const groups = [
 
 const amount = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 
-export default function FinancialInputs({ fields, invalid, change, reset, assets, mismatch, expenses }: ReturnType<typeof useFinances>) {
+export default function FinancialInputs({ fields, invalid, change, reset, assets, mismatch, expenses, data, isDemo, onView }:
+  ReturnType<typeof useFinances> & { onView: () => void }) {
   const [focused, setFocused] = useState<Field | null>(null)
+  const [attempted, setAttempted] = useState(false)
   return (
-    <form className="card space-y-5" onSubmit={event => event.preventDefault()}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Financial inputs</h2>
-        <button type="button" onClick={reset} className="flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-400/30 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-400/10">
-          <RotateCcw size={14} /> Reset to Demo Data
-        </button>
-      </div>
+    <form className="grid items-start gap-5 lg:grid-cols-2" noValidate onSubmit={event => {
+      event.preventDefault()
+      if (data) return onView()
+      const form = event.currentTarget
+      flushSync(() => setAttempted(true))
+      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    }}>
       {groups.map(([title, rows]) => (
-        <fieldset key={title} className="min-w-0 space-y-3">
-          <legend className="mb-3 text-xs font-semibold uppercase tracking-widest text-emerald-300">{title}</legend>
+        <section key={title} className="card min-w-0 space-y-3">
+          <h2 className="text-lg font-semibold text-emerald-300">{title}</h2>
           {title === 'Current balances' && <AssetInputs state={assets} />}
           {rows.map(([key, label]) => {
             if (assets.mode === 'detailed' && (key === 'assets' || key === 'liquid')) return null
-            const error = invalid.includes(key) || (key === 'liquid' && mismatch)
+            const error = (invalid.includes(key) && (attempted || fields[key].length > 0)) || (key === 'liquid' && mismatch)
             const raw = fields[key]
             return (
               <div key={key}>
@@ -52,7 +54,7 @@ export default function FinancialInputs({ fields, invalid, change, reset, assets
                     <input id={key} name={key} inputMode="decimal" autoComplete="off" required
                       aria-invalid={error} aria-describedby={error ? key + '-error' : undefined}
                       className="w-full min-w-0 py-2 text-right text-base text-white outline-none"
-                      value={focused === key || error ? raw : amount.format(Number(raw.replace(/[₹,]/g, '')))}
+                      placeholder="0" value={focused === key || invalid.includes(key) ? raw : amount.format(Number(raw.replace(/[₹,]/g, '')))}
                       onFocus={event => { flushSync(() => setFocused(key)); event.target.select() }}
                       onBlur={() => setFocused(null)}
                       onChange={event => change(key, event.target.value)} />
@@ -62,12 +64,24 @@ export default function FinancialInputs({ fields, invalid, change, reset, assets
               </div>
             )
           })}
-        </fieldset>
+          {title === 'Monthly cash flow' ?
+            <>
+              <p className="text-xs leading-5 text-slate-400">Keep EMIs and investments separate from expenses.</p>
+              <CustomExpenses {...expenses} />
+            </> :
+            <p className="text-xs leading-5 text-slate-400">Outstanding debt is the full balance still owed.</p>}
+        </section>
       ))}
-      <CustomExpenses {...expenses} />
-      <p className="text-xs leading-5 text-slate-400">Exclude EMIs and investments from expenses. Outstanding debt is the full amount you still owe.</p>
-
-      <p className="text-xs leading-5 text-slate-300">Privacy · FinSight stores valid financial inputs locally in this browser. Anyone using this browser profile can see them. Reset to demo data before leaving a shared device.</p>
+      <div className="lg:col-span-2">
+        {attempted && !data && <p role="alert" className="mb-3 text-rose-200">Check the highlighted amounts. Enter 0 for any required amount that doesn't apply.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-lg text-sm text-slate-300">
+            <p>{isDemo ? 'Demo changes stay here and are discarded on exit.' : 'Viewing your snapshot saves these figures in this browser. Anyone with this profile can access them.'}</p>
+            <button type="button" onClick={reset} className="mt-2 cursor-pointer text-emerald-300 hover:underline">{isDemo ? 'Reset to Demo Data' : 'Explore demo instead'}</button>
+          </div>
+          <button type="submit" className="primary w-full sm:w-auto">View my financial health <ArrowRight size={18} /></button>
+        </div>
+      </div>
     </form>
   )
 }

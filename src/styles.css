@@ -21,3 +21,12 @@ body {
 input[aria-invalid="true"] {
   text-decoration: underline wavy #fda4af;
 }
+
+@layer components {
+  .primary, .secondary {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors;
+  }
+  .primary { @apply bg-emerald-300 text-slate-950 hover:bg-emerald-200; }
+  .secondary { @apply border border-slate-600 bg-slate-900/60 text-slate-100 hover:border-emerald-300; }
+  .orbit { @apply absolute size-16 rounded-2xl border border-teal-300/25 bg-[#10283a] p-4 text-emerald-300 shadow-xl; }
+}

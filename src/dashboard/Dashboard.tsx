@@ -4,7 +4,9 @@ import { useGoal } from '../inputs/useGoal'
 
 import Health from './Health'
 import ScenarioSimulator from '../simulator/ScenarioSimulator'
-import { ChartNoAxesCombined } from 'lucide-react'
+import { Pencil, ArrowDown } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { startSession } from '../inputs/session'
 import { metrics as metricHelp } from './explanations'
 import { calculate } from '../calculations'
 import FinancialInputs from '../inputs/FinancialInputs'
@@ -13,7 +15,7 @@ import { Allocation, AssetAllocation, Balances, inr } from './Charts'
 import EmergencyGoal from './EmergencyGoal'
 
 const descriptions = {
-  monthlySurplus: 'Left after expenses, EMIs and investments',
+  monthlySurplus: 'Unallocated after expenses, EMIs and investments',
   netWorth: 'Total assets less outstanding debt',
   savingsRate: 'Investments plus surplus as a share of pay',
   investmentRate: 'Share of pay invested each month',
@@ -21,7 +23,7 @@ const descriptions = {
   emergencyCoverage: 'Months of essentials and EMIs covered',
 }
 const metrics = [
-  ['monthlySurplus', 'Unallocated surplus', ''],
+  ['monthlySurplus', 'Monthly surplus', ''],
   ['netWorth', 'Net worth', ''],
   ['savingsRate', 'Potential Savings Rate', '%'],
   ['investmentRate', 'Investment rate', '%'],
@@ -29,27 +31,52 @@ const metrics = [
   ['emergencyCoverage', 'Emergency fund coverage', ' months'],
 ] as const
 
-export default function Dashboard() {
-  const personal = useGoal()
-
-  const form = useFinances()
+export default function Dashboard({ mode, explore }: {
+  mode: Parameters<typeof startSession>[0]
+  explore: () => void
+}) {
+  const [session] = useState(() => startSession(mode))
+  const form = useFinances(session)
   const { data } = form
-  const results = data && calculate(data)
+  const [editing, setEditing] = useState(mode === 'edit' || !data)
+  const personal = useGoal(session.goal, !session.isolated && !editing)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    document.getElementById('stage-title')?.focus({ preventScroll: true })
+  }, [editing])
+  const badge = session.isolated && <span className="inline-block rounded-full bg-amber-300/10 px-3 py-1 text-xs text-amber-200">Fictional demo · Changes are temporary</span>
+  if (editing || !data) return (
+    <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-8">
+      {badge}
+      <div>
+        <h1 id="stage-title" tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none">Your financial inputs</h1>
+        <p className="mt-2 text-slate-300">Start with a typical month, then add your current balances. Use INR and enter 0 where needed.</p>
+      </div>
+      <FinancialInputs {...form} reset={() => {
+        if (!session.isolated) return explore()
+        form.reset()
+        personal.reset()
+      }} onView={() => { form.save(); setEditing(false) }} />
+    </div>
+  )
+  const results = calculate(data)
   return (
-    <main className="mx-auto max-w-[1440px] space-y-5 px-4 pb-12 sm:px-8">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-800 py-5">
-        <ChartNoAxesCombined className="rounded-xl bg-emerald-400 p-2 text-slate-950" size={40} />
-        <span className="text-2xl font-bold tracking-tight">FinSight</span>
-        <span className="ml-auto rounded-full bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300" role="status">
-          {!data ? 'Fix inputs to save' : form.storageError || personal.storageError ? 'Local storage unavailable' :
-            form.isDemo ? 'Fictional demo inputs' : 'Saved in this browser'}
-        </span>
-      </header>
-      <h1 className="text-3xl font-semibold tracking-tight">Financial overview</h1>
-      <Health data={data} goal={personal.goal} />
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-8 sm:px-8">
+      {badge}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 id="stage-title" tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl">Your financial snapshot</h1>
+          <p className="mt-2 text-slate-300">Here's where you stand today.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button className="secondary" onClick={() => setEditing(true)}><Pencil size={16} /> Edit financial inputs</button>
+          <a className="primary" href="#plan">Plan your next move <ArrowDown size={16} /></a>
+        </div>
+      </div>
+      {(form.storageError || personal.storageError) && <p role="alert" className="text-amber-200">Browser storage is unavailable. Changes may be lost when you leave.</p>}
       <div aria-live="polite" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {metrics.map(([key, label, suffix]) => {
-          const value = results?.[key]
+          const value = results[key]
           return (
             <section className="card flex min-w-0 flex-col gap-2 p-4" key={key}>
               <h2 className="flex min-h-10 justify-between gap-1 text-sm text-slate-300">
@@ -65,23 +92,20 @@ export default function Dashboard() {
           )
         })}
       </div>
-      {!data && <p role="alert">Correct the highlighted inputs to update your overview.</p>}
-      {data && data.salary === 0 && <p>Income ratios are unavailable with zero salary.</p>}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(405px,0.8fr)_1.2fr]">
-        <FinancialInputs {...form} reset={() => { form.reset(); personal.reset() }} />
-        <div className="min-w-0 space-y-4">
-          {data && results && (
-            <>
-              <Allocation data={data} surplus={results.monthlySurplus} />
-              <MonthlyCashFlow data={data} results={results} />
-              <Balances data={data} />
-              {form.assets.mode === 'detailed' && <AssetAllocation detail={form.assets.detail} total={data.assets} />}
-            </>
-          )}
-          <EmergencyGoal data={data} state={personal} coverage={results?.emergencyCoverage} />
+      {data.salary === 0 && <p>Income ratios are unavailable with zero salary.</p>}
+      <Health data={data} goal={personal.goal} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="min-w-0 space-y-5">
+          <Allocation data={data} surplus={results.monthlySurplus} />
+          <MonthlyCashFlow data={data} results={results} />
+        </div>
+        <div className="min-w-0 space-y-5">
+          <EmergencyGoal data={data} state={personal} coverage={results.emergencyCoverage} />
+          <Balances data={data} />
+          {form.assets.mode === 'detailed' && <AssetAllocation detail={form.assets.detail} total={data.assets} />}
         </div>
       </div>
       <ScenarioSimulator goal={personal.goal} current={data} />
-    </main>
+    </div>
   )
 }

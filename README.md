@@ -17,11 +17,13 @@ npm run dev
 
 Open the local URL Vite prints. No account, API keys, database or environment file is required. Use the same browser profile, hostname and port to revisit saved figures.
 
-The first visit uses **fictional demo data**. The demo salary of ₹95,000 leaves ₹25,000 after all monthly outflows. Liquid savings cover 4.21 months and the fixed six-month scoring benchmark gives a score of 85/100. Select **Relocation** to see projected surplus fall to ₹16,600. **Reset scenario** returns the projection to current figures. **Reset to Demo Data** restores fictional figures, removes custom expenses and resets the personal goal to six months.
+Start at **How financially healthy are you?**. Choose **Calculate my financial health** to enter or review your figures. **View my financial health** validates the inputs, saves them in this browser and opens your snapshot. Returning users can select **Continue with saved financial data** to open the snapshot directly. Opening or reloading FinSight always shows the welcome screen.
+
+**Explore demo** uses fictional figures in memory. Editing demo figures, goals or assets never replaces personal records. Exit demo to return to the welcome screen. The demo salary of ₹95,000 leaves ₹25,000 after all monthly outflows. Liquid savings cover 4.21 months and the fixed six-month scoring benchmark gives a score of 85/100. Select **Relocation** to see projected surplus fall to ₹16,600. **Reset scenario** returns the projection to current figures. In demo mode, **Reset to Demo Data** restores the example and six-month goal.
 
 ## Product features
 
-- Edit eight amounts and see six metrics, a score breakdown and prioritised insights update immediately.
+- Review six metrics and contextual observations before exploring the optional score breakdown.
 - Inspect the allocation doughnut and compare assets against outstanding debt. Use Tab and the arrow keys to explore chart tooltips. The values also appear as text.
 - Set a personal goal in months or fixed INR. Monthly commitments include base essentials, custom Essential expenses and EMIs. A months-based goal tracks these commitments. A fixed amount stays constant.
 - Compare current and projected cash flow, income ratios, emergency coverage and score. Presets illustrate a 20% salary increase, a 20% increase in both expense categories, a 25% investment increase or temporary zero salary. Every projected monthly amount is editable.
@@ -40,7 +42,7 @@ This is a single-month snapshot. The model holds balances constant in projection
 
 Only amounts explicitly earmarked from bank savings and cash, fixed deposits and accessible other assets count as liquid emergency savings. Each allocation is capped by validation at its own balance. No amount is earmarked automatically. An earmark is a subset of the balance and never increases total assets.
 
-Switching modes changes the figures used throughout the dashboard and simulator. The two drafts remain separate, with no conversion or initial allocation. Only valid values persist across reloads. Reset to Demo Data clears the breakdown and restores Quick mode.
+Switching modes changes the figures used throughout the dashboard and simulator. The two drafts remain separate, with no conversion or initial allocation. Only valid values persist across reloads. Reset to Demo Data affects only the demo session.
 
 ## Calculation reference
 
@@ -125,18 +127,21 @@ The dashboard derives results from valid inputs. The simulator copies the curren
 
 The app saves the last valid inputs and any custom expenses in plain JSON under `finsight.inputs.v1` in browser LocalStorage. FinSight has no backend or analytics and does not send the financial inputs to a server. Anyone with access to that browser profile can read them. The active asset mode and last valid breakdown are stored under `finsight.assets.v1`. The goal mode and value are stored separately under `finsight.emergencyGoal.v1`. Existing records default to six months. Scenario edits reset on reload. Storage restrictions can prevent persistence.
 
-To remove personal values, reset to demo data or close the app and clear site data for its origin. Keep real financial records, browser storage dumps and personal screenshots out of Git.
+To remove personal values, close the app and clear site data for its origin. Keep real financial records, browser storage dumps and personal screenshots out of Git.
 
 ## Verification
 
 ```sh
 npm test
 npm run lint
+npm run test:journey
 npm run build
 npm run preview
 ```
 
-The tests run TypeScript directly with Node's type stripping. They cover demo formulas, paise, large balances, zero denominators, invalid amounts, deficits, scenario isolation, score boundaries and insight ordering. ESLint checks source and tests. The build runs TypeScript checks and produces static files in `dist/`. Preview serves that build locally.
+The browser regression suite uses installed Google Chrome and an isolated Vite server on port 5196. It checks entry validation, returning users, demo isolation and keyboard navigation on a mobile viewport.
+
+The unit tests run TypeScript directly with Node's type stripping. They cover demo formulas, paise, large balances, zero denominators, invalid amounts, deficits, scenario isolation, score boundaries and insight ordering. ESLint checks source and tests. The build runs TypeScript checks and produces static files in `dist/`. Preview serves that build locally.
 
 For browser regression checks, edit each field, reload to verify persistence, check both reset buttons, inspect chart values with the keyboard and repeat at narrow and wide viewport widths. Use fictional inputs only.
 

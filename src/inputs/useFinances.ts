@@ -2,33 +2,26 @@ import { activeFinances } from '../calculations/assets'
 import { useAssets } from './useAssets'
 import { parseAmount } from './parseAmount'
 export { parseAmount } from './parseAmount'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { isFinances, keys, validAmount, type Field, type Finances } from '../calculations'
 import { demo } from '../dashboard/sample'
 
-import { readSaved, storageKey } from './storage'
+import { assetKey, storageKey, readAssets, readSaved } from './storage'
+import type { Session } from './session'
 import { limit, nameError, removeExpense, type Expense } from '../calculations/expenses'
 
 type Draft = Omit<Expense, 'amount'> & { amount: string }
 
-function load(): Finances {
-  try {
-    const saved = readSaved(localStorage.getItem(storageKey))
-    if (saved) return saved
-  } catch { /* Storage may be disabled. */ }
-  return demo
+function drafts(data: Finances | null) {
+  return Object.fromEntries(keys.map(k => [k, data ? String(data[k]) : ''])) as Record<Field, string>
 }
 
-function drafts(data: Finances) {
-  return Object.fromEntries(keys.map(k => [k, String(data[k])])) as Record<Field, string>
-}
-
-export function useFinances() {
-  const assets = useAssets()
-  const [initial] = useState(load)
+export function useFinances(session: Session) {
+  const assets = useAssets(session.assets)
+  const initial = session.inputs
   const [fields, setFields] = useState(() => drafts(initial))
   const [custom, setCustom] = useState<Draft[]>(() =>
-    (initial.custom ?? []).map(item => ({ ...item, amount: String(item.amount) })))
+    (initial?.custom ?? []).map(item => ({ ...item, amount: String(item.amount) })))
   const [storageError, setStorageError] = useState(false)
   const values: Finances = Object.fromEntries(keys.map(k => [k, parseAmount(fields[k])])) as Record<Field, number>
   const detailed = assets.mode === 'detailed'
@@ -44,28 +37,23 @@ export function useFinances() {
   }))
   const active = activeFinances(values, assets.mode, assets.detail)
   const data = isFinances(active) ? active : null
-  // The legacy record always holds the manual figures, even in detailed mode.
-  const serialized = data && JSON.stringify(data)
-
-  useEffect(() => {
-    if (!serialized) return
+  // Commit only validated personal submissions. Keep manual and detailed figures separate.
+  function save() {
+    if (!data || session.isolated) return
     try {
-      if (detailed) {
-        const manual = readSaved(localStorage.getItem(storageKey)) ?? initial
-        const shared = { ...JSON.parse(serialized), assets: manual.assets, liquid: manual.liquid }
-        localStorage.setItem(storageKey, JSON.stringify(shared))
-      } else {
-        localStorage.setItem(storageKey, serialized)
-      }
+      const previous = readSaved(localStorage.getItem(storageKey)) ?? initial
+      const manual = validAmount(values.assets) && validAmount(values.liquid) && values.liquid <= values.assets
+        ? { assets: values.assets, liquid: values.liquid }
+        : { assets: previous?.assets ?? 0, liquid: previous?.liquid ?? 0 }
+      const detail = assets.totals ? assets.detail : readAssets(localStorage.getItem(assetKey)).detail
+      localStorage.setItem(storageKey, JSON.stringify({ ...data, ...manual }))
+      localStorage.setItem(assetKey, JSON.stringify({ mode: assets.mode, detail }))
       setStorageError(false)
-    } catch {
-      setStorageError(true)
-    }
-  }, [serialized, detailed, initial])
-
+    } catch { setStorageError(true) }
+  }
   return {
-    fields, data, invalid, assets, mismatch, storageError: storageError || assets.storageError,
-    isDemo: !detailed && data && !custom.length && keys.every(k => data[k] === demo[k]),
+    fields, data, invalid, assets, mismatch, storageError, save,
+    isDemo: session.isolated,
     change: (key: Field, value: string) => setFields(prev => ({ ...prev, [key]: value })),
     reset: () => { setFields(drafts(demo)); setCustom([]); assets.reset() },
     expenses: {

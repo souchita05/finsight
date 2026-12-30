@@ -140,7 +140,7 @@ test('missing values, zero income and undefined denominators explain N/A', () =>
 test('insights prioritize cash deficits and debt before allocation', () => {
   const input = { ...demo, salary: 0, debt: 900000 }
   const items = insights(input, assess(input), String)
-  assert.deepEqual(items.map(i => i.title), ['Cash flow','Debt burden','Emergency savings','Income allocation'])
+  assert.deepEqual(items.map(i => i.title), ['Cash flow','Loans and repayments','Emergency savings','Income allocation'])
   assert.doesNotMatch(JSON.stringify(items), /NaN|Infinity/)
 })
 
@@ -192,7 +192,7 @@ test('actual insight amounts, priority and target changes use current inputs', (
   const items = messages(demo)
   assert.match(find(items, 'Cash flow'), /25000 remains/)
   assert.match(find(items, 'Emergency savings'), /68000 more/)
-  assert.match(find(items, 'Debt burden'), /37.5%.*8.4%/)
+  assert.match(find(items, 'Loans and repayments'), /37.5%.*8.4%/)
   assert.match(find(items, 'Income allocation'), /31.6%.*12.6%.*21.1%/)
   assert.match(find(messages(demo, 4), 'Emergency savings'), /personal goal is met/)
   assert.match(find(messages({ ...demo, salary: 70000 }), 'Cash flow'), /breaks even/)
@@ -333,7 +333,7 @@ test('personal goals change insights without changing either score', () => {
     const actual = assess(demo)
     const messages = insights(demo, actual, String, goal)
     const note = messages.find(item => item.title === 'Emergency savings').text
-    assert.match(note, /4.21 of 6 months/)
+    assert.match(note, /4.21 months.*6 months/)
     assert.match(note, !goal ? /N\/A/ : goal.mode === 'fixed' ? /goal is met/ : /296000 more/)
     assert.equal(actual.score, 85)
     assert.equal(assess(moved).score, 83)
@@ -403,7 +403,7 @@ test('detailed balances can yield negative net worth and zero emergency coverage
   assert.equal(calculate(actual).emergencyCoverage, 0)
   assert.equal(assess(actual).parts[2].points, 0)
   assert.equal(assess(actual).parts[4].points, 0)
-  assert.match(insights(actual, assess(actual), String).find(i => i.title === 'Debt burden').text, /250000/)
+  assert.match(insights(actual, assess(actual), String).find(i => i.title === 'Loans and repayments').text, /250000/)
 })
 
 test('cash flow includes custom costs and EMIs once, then subtracts investments', () => {

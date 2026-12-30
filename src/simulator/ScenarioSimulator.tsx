@@ -4,7 +4,7 @@ import { progress, type Goal } from '../calculations/goal'
 import { assess } from '../calculations/health'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
-import { RotateCcw, GitBranch } from 'lucide-react'
+import { BriefcaseBusiness, MapPin, TrendingUp, PauseCircle, RotateCcw } from 'lucide-react'
 import { validAmount, type Finances } from '../calculations'
 import { monthlyFields, presets, project, type MonthlyField, type Preset } from '../calculations/scenario'
 import { inr } from '../dashboard/Charts'
@@ -41,7 +41,7 @@ function Comparison({ current, projected, goal }: { goal: Goal | null, current: 
     <div aria-live="polite" className="min-w-0">
       {after && after.monthlySurplus < 0 &&
         <p role="alert" className="mb-4 rounded-lg border border-rose-400/50 bg-rose-950/60 p-3 font-semibold text-rose-200">
-          Projected monthly deficit of {inr.format(-after.monthlySurplus)}. Both potential savings and flexibility earn zero points.
+          Projected monthly deficit of {inr.format(-after.monthlySurplus)}. Expenses and investments would exceed your projected income.
         </p>}
       <div className="grid grid-cols-3 text-right text-xs font-medium uppercase tracking-wider text-slate-400 md:grid-cols-4">
         <span className="hidden text-left md:block">Metric</span>
@@ -72,10 +72,13 @@ function Comparison({ current, projected, goal }: { goal: Goal | null, current: 
 }
 
 export default function ScenarioSimulator({ current, goal }: { goal: Goal | null, current: Finances | null }) {
+  const [expanded, setExpanded] = useState(false)
+  const icons = { 'Career Switch': BriefcaseBusiness, Relocation: MapPin, 'Increased Investments': TrendingUp, 'Temporary Income Loss': PauseCircle }
   const [preset, setPreset] = useState<Preset | null>(null)
   const [drafts, setDrafts] = useState<Partial<Record<MonthlyField, string>>>({})
   const [focused, setFocused] = useState<MonthlyField | null>(null)
   function select(next: Preset | null) {
+    setExpanded(true)
     setPreset(next)
     setDrafts({})
   }
@@ -84,23 +87,30 @@ export default function ScenarioSimulator({ current, goal }: { goal: Goal | null
   const projected = project(current, preset, edits)
   const valid = monthlyFields.every(key => validAmount(projected[key]))
   return (
-    <section className="card space-y-6" aria-label="Life Decision Simulator">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><GitBranch className="text-emerald-300" /> Life Decision Simulator</h2>
-        <button type="button" onClick={() => select(null)} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800">
-          <RotateCcw size={15} /> Reset scenario
-        </button>
+    <section id="plan" tabIndex={-1} className="card scroll-mt-4 space-y-5 bg-linear-to-br from-[#123039] to-[#101c32] outline-none" aria-label="Life Decision Simulator">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight">Planning your next big move?</h2>
+        <p className="mt-1 text-slate-300">Explore how different life decisions could affect your finances.</p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {(Object.keys(presets) as Preset[]).map(name => (
-          <button key={name} type="button" aria-pressed={preset === name} onClick={() => select(name)}
-            className="cursor-pointer rounded-xl border border-slate-700 bg-[#091426] p-4 text-left hover:border-emerald-400/60 aria-pressed:border-emerald-400 aria-pressed:bg-emerald-400/10">
-            <span className="block font-medium">{name}</span>
-            <span className="text-xs text-slate-300">{presets[name]}</span>
-          </button>
-        ))}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {(Object.keys(presets) as Preset[]).map(name => {
+          const Icon = icons[name]
+          return (
+            <button key={name} type="button" aria-pressed={preset === name} aria-controls="comparison" onClick={() => select(name)}
+              className="cursor-pointer rounded-xl border border-slate-600 bg-[#091426] p-5 text-left transition-colors hover:border-emerald-400/70 aria-pressed:border-emerald-400 aria-pressed:bg-emerald-400/10">
+              <Icon className="mb-4 text-emerald-300" size={24} aria-hidden="true" />
+              <span className="block font-semibold">{name === 'Increased Investments' ? 'Change in Investments' : name}</span>
+              <span className="mt-1 block text-sm text-slate-300">{presets[name]}</span>
+            </button>
+          )
+        })}
       </div>
-      <p className="text-sm text-slate-300">Each illustrative preset starts from your current finances and replaces scenario edits. Your saved figures stay unchanged.</p>
+      <div id="comparison" hidden={!expanded} className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 aria-live="polite" className="font-semibold">{preset ? (preset === 'Increased Investments' ? 'Change in Investments' : preset) : 'Current figures'} · Adjust your projection</h3>
+          <button type="button" onClick={() => select(null)} className="secondary"><RotateCcw size={15} /> Reset scenario</button>
+        </div>
+        <p className="text-sm text-slate-300">Select one example at a time. Changing examples resets your projection and leaves your inputs untouched.</p>
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
         <fieldset className="min-w-0 space-y-3">
           <legend className="mb-3 text-xs font-semibold uppercase tracking-widest text-emerald-300">Projected monthly amounts</legend>
@@ -128,6 +138,7 @@ export default function ScenarioSimulator({ current, goal }: { goal: Goal | null
           })}
         </fieldset>
         <Comparison goal={goal} current={current} projected={valid ? projected : null} />
+      </div>
       </div>
     </section>
   )

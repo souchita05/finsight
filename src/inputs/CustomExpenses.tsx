@@ -16,7 +16,7 @@ export default function CustomExpenses({ custom, errors, add, edit, remove, over
         Custom monthly expenses · {custom.length}/{limit}
       </legend>
       <p className="text-xs leading-5 text-slate-300">
-        Optional. Subtract each named expense from the Essential or Lifestyle amount above before adding it here. Count each cost only once.
+        Optional. Exclude these costs from the totals above to count them once.
       </p>
       {custom.map((item, index) => {
         const error = errors[index]

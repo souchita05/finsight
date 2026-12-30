@@ -59,7 +59,7 @@ export function insights(data: Finances, health: ReturnType<typeof assess>, mone
   function add(title: string, text: string, priority = 0) {
     items.push({ title, text, priority })
   }
-  add('Cash flow', cash < 0 ? 'Monthly outflows exceed pay by ' + money(-cash) + '. Potential savings and flexibility both earn zero points.' :
+  add('Cash flow', cash < 0 ? 'Monthly outflows exceed pay by ' + money(-cash) + '. This is the gap after expenses, EMIs and investments.' :
     cash > 0 ? money(cash) + ' remains each month after expenses, EMIs and investments. ' +
       health.flexibility?.toFixed(1) + '% of pay is unallocated.' :
     'Your monthly cash flow breaks even. No surplus remains for unexpected costs.', cash < 0 ? 5 : cash === 0 ? 1 : 0)
@@ -70,14 +70,14 @@ export function insights(data: Finances, health: ReturnType<typeof assess>, mone
     'Debt equals ' + (debt * 100).toFixed(1) + '% of assets.'
   const payments = emi === null ? 'Monthly EMIs are ' + money(data.emi) + ' with no salary.' :
     'EMIs use ' + emi.toFixed(1) + '% of pay.'
-  add('Debt burden', burden + ' ' + payments, debt === null || debt >= 1 || (emi ?? 0) >= 50 ? 4 : (emi ?? 0) > 10 ? 1 : 0)
+  add('Loans and repayments', burden + ' ' + payments, debt === null || debt >= 1 || (emi ?? 0) >= 50 ? 4 : (emi ?? 0) > 10 ? 1 : 0)
 
   const totals = expenseTotals(data)
   const { remaining } = progress(data, goal)
   const personal = remaining === null ? 'Personal goal N/A. Check the goal and monthly commitments.' :
     remaining > 0 ? money(remaining) + ' more to reach your personal goal.' : 'Your personal goal is met.'
   const benchmark = months === null ? 'Coverage is undefined, so the score is unavailable.' :
-    'Scoring benchmark: ' + months.toFixed(2) + ' of ' + benchmarkMonths + ' months covered.'
+    'Your fund covers ' + months.toFixed(2) + ' months of essentials and EMIs. The score uses ' + benchmarkMonths + ' months.'
   add('Emergency savings', personal + ' ' + benchmark,
     months !== null && months < 1 ? 3 : remaining ? 1 : 0)
   const share = (amount: number) => data.salary ? (amount / data.salary * 100).toFixed(1) + '%' : money(amount)

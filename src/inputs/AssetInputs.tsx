@@ -30,7 +30,7 @@ export default function AssetInputs({ state }: { state: ReturnType<typeof useAss
         ))}
       </div>
       {mode === 'quick' ? (
-        <p className="text-xs leading-5 text-slate-300">Manual totals drive the dashboard and simulator. Include emergency savings in total assets. Your detailed draft stays separate.</p>
+        <p className="text-xs leading-5 text-slate-300">Include emergency savings in your total. Quick and Detailed figures stay separate.</p>
       ) : (
         <>
           <p className="text-xs leading-5 text-slate-300">Only these balances drive the dashboard and simulator. Quick figures stay separate. Blank entries count as ₹0. Enter current values once.</p>
