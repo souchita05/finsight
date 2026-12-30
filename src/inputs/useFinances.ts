@@ -41,13 +41,21 @@ export function useFinances(session: Session) {
   function save() {
     if (!data || session.isolated) return
     try {
-      const previous = readSaved(localStorage.getItem(storageKey)) ?? initial
+      const previousRaw = localStorage.getItem(storageKey)
+      const previous = readSaved(previousRaw) ?? initial
       const manual = validAmount(values.assets) && validAmount(values.liquid) && values.liquid <= values.assets
         ? { assets: values.assets, liquid: values.liquid }
         : { assets: previous?.assets ?? 0, liquid: previous?.liquid ?? 0 }
       const detail = assets.totals ? assets.detail : readAssets(localStorage.getItem(assetKey)).detail
       localStorage.setItem(storageKey, JSON.stringify({ ...data, ...manual }))
-      localStorage.setItem(assetKey, JSON.stringify({ mode: assets.mode, detail }))
+      try {
+        localStorage.setItem(assetKey, JSON.stringify({ mode: assets.mode, detail }))
+      } catch (error) {
+        // Do not combine the new cash flow with a stale asset mode on reload.
+        if (previousRaw === null) localStorage.removeItem(storageKey)
+        else localStorage.setItem(storageKey, previousRaw)
+        throw error
+      }
       setStorageError(false)
     } catch { setStorageError(true) }
   }

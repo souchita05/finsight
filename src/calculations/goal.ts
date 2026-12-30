@@ -18,6 +18,15 @@ export function readGoal(raw: string | null): Goal {
   return defaultGoal
 }
 
+// Avoid displaying a reached goal when rounding would hide a shortfall.
+export function goalPercentage(value: number | null, digits: number) {
+  if (value === null) return 'N/A'
+  const rounded = value.toFixed(digits)
+  if (value < 100 && Number(rounded) === 100) return '<100%'
+  if (value > 0 && Number(rounded) === 0) return '<' + (10 ** -digits).toFixed(digits) + '%'
+  return rounded + '%'
+}
+
 export function progress(input: Finances | null, goal: Goal | null) {
   const unavailable = { targetAmount: null, achieved: null, remaining: null }
   if (!validGoal(goal)) return unavailable

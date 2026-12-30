@@ -40,7 +40,7 @@ export default function Help({ label, text, htmlFor }: { label: string, text: st
         className="shrink-0 cursor-help rounded-full p-1 text-slate-400 hover:text-emerald-300 focus:text-emerald-300"
         onFocus={() => setOpen(true)} onClick={e => { e.currentTarget.focus(); setOpen(true) }}
         onPointerEnter={e => { if (e.pointerType === 'mouse') setOpen(true) }}
-        onPointerLeave={e => { if (e.pointerType === 'mouse') setOpen(false) }}
+        onPointerLeave={e => { if (e.pointerType === 'mouse' && document.activeElement !== e.currentTarget) setOpen(false) }}
         onBlur={() => setOpen(false)}>
         <CircleHelp size={15} />
       </button>

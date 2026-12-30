@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
+import { validAmount } from '../calculations'
 import { accessible, categories, type Asset, type Breakdown } from '../calculations/assets'
 import Help from '../dashboard/Help'
 import { inr } from '../dashboard/Charts'
@@ -11,9 +12,13 @@ export default function AssetInputs({ state }: { state: ReturnType<typeof useAss
   const [focus, setFocus] = useState('')
   function field(key: Asset, group: keyof Breakdown, label: string, value = '') {
     const id = group + '-' + key
+    const balance = state.detail.balances[key] ?? 0
+    const invalid = group === 'balances' ? !validAmount(balance) :
+      accessible(key) && (!validAmount(state.detail.emergency[key] ?? 0) ||
+        (validAmount(balance) && (state.detail.emergency[key] ?? 0) > balance))
     return (
       <input id={id} aria-label={label} inputMode="decimal" autoComplete="off" placeholder="₹0"
-        aria-invalid={!!errors[key]} aria-describedby={errors[key] ? key + '-error' : undefined}
+        aria-invalid={invalid} aria-describedby={invalid ? key + '-error' : undefined}
         className="w-full min-w-0 rounded-lg border border-slate-600 bg-[#091426] px-2 py-2 text-right text-base text-white placeholder:text-slate-400 aria-invalid:border-rose-300"
         value={focus === id || !value.trim() || errors[key] ? value : inr.format(parseAmount(value))}
         onFocus={e => { flushSync(() => setFocus(id)); e.target.select() }}

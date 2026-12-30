@@ -2,7 +2,7 @@ import { metrics } from './explanations'
 import Help from './Help'
 import type { Finances } from '../calculations'
 import { expenseTotals } from '../calculations/expenses'
-import { progress } from '../calculations/goal'
+import { goalPercentage, progress } from '../calculations/goal'
 import type { useGoal } from '../inputs/useGoal'
 import { inr } from './Charts'
 
@@ -50,8 +50,8 @@ export default function EmergencyGoal({ data, coverage, state }: {
       </dl>
       <div aria-live="polite">
         <div className="flex justify-between gap-2 text-sm text-emerald-300">
-          <Help label={remaining === 0 ? 'Goal reached' : 'Goal achieved'} text={metrics.achieved} />
-          <strong>{achieved === null ? 'N/A' : achieved.toFixed(1) + '%'}</strong>
+          <Help label={remaining === 0 ? 'Goal reached' : 'Goal progress'} text={metrics.achieved} />
+          <strong>{goalPercentage(achieved, 1)}</strong>
         </div>
         {achieved !== null && <progress aria-label="Personal emergency goal" max={100} value={Math.min(100, achieved)}
           className="mt-2 block h-2.5 w-full overflow-hidden rounded-full accent-emerald-400" />}

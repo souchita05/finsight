@@ -9,6 +9,7 @@ function draftFor(goal: Goal) {
 export function useGoal(initial: Goal, persist: boolean) {
   const [draft, setDraft] = useState(() => draftFor(initial))
   const [lastMonths, setLastMonths] = useState(defaultGoal.value)
+  const [lastFixed, setLastFixed] = useState<number | null>(null)
   const [storageError, setStorageError] = useState(false)
   const candidate = { mode: draft.mode, value: draft.mode === 'months' ?
     (/^\d+(?:\.\d{0,2})?$/.test(draft.text.trim()) ? Number(draft.text) : NaN) :
@@ -28,8 +29,9 @@ export function useGoal(initial: Goal, persist: boolean) {
     switchTo: (mode: Goal['mode'], amount: number | null) => {
       if (mode === draft.mode) return
       if (goal?.mode === 'months') setLastMonths(goal.value)
-      setDraft({ mode, text: mode === 'months' ? String(lastMonths) : String(amount ?? '') })
+      if (goal?.mode === 'fixed') setLastFixed(goal.value)
+      setDraft({ mode, text: mode === 'months' ? String(lastMonths) : String(lastFixed ?? amount ?? '') })
     },
-    reset: () => { setLastMonths(defaultGoal.value); setDraft(draftFor(defaultGoal)) },
+    reset: () => { setLastMonths(defaultGoal.value); setLastFixed(null); setDraft(draftFor(defaultGoal)) },
   }
 }

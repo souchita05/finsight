@@ -1,6 +1,6 @@
 import Help from '../dashboard/Help'
 import { projected as projectedHelp, metrics as metricHelp } from '../dashboard/explanations'
-import { progress, type Goal } from '../calculations/goal'
+import { goalPercentage, progress, type Goal } from '../calculations/goal'
 import { assess } from '../calculations/health'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
@@ -22,7 +22,7 @@ const metrics = [
   ['emiToIncome', 'EMI-to-income ratio', '%'],
   ['emergencyCoverage', 'Emergency fund coverage', ' months'],
   ['targetAmount', 'Personal target', ''],
-  ['achieved', 'Goal achieved', '%'],
+  ['achieved', 'Goal progress', '%'],
   ['remaining', 'Still needed', ''],
 ] as const
 
@@ -55,8 +55,8 @@ function Comparison({ current, projected, goal }: { goal: Goal | null, current: 
         return (
           <div key={key} className="grid grid-cols-3 items-center gap-y-2 border-b border-slate-700/70 py-4 text-right text-sm wrap-anywhere md:grid-cols-4">
             <h3 className="col-span-3 text-left font-medium md:col-span-1"><Help label={label} text={metricHelp[key]} /></h3>
-            <span className="text-slate-300">{format(a, unit)}</span>
-            <strong>{format(b, unit)}</strong>
+            <span className="text-slate-300">{key === 'achieved' ? goalPercentage(a, 2) : format(a, unit)}</span>
+            <strong>{key === 'achieved' ? goalPercentage(b, 2) : format(b, unit)}</strong>
             <span className={!delta || key === 'targetAmount' ? 'text-slate-400' : favorable ? 'text-emerald-300' : 'text-rose-300'}>
               {delta === null ? 'N/A' : delta === 0 ? 'Unchanged' :
                 (delta > 0 ? 'Up ' : 'Down ') + format(Math.abs(delta), unit === '%' ? ' pp' : unit)}
@@ -122,7 +122,7 @@ export default function ScenarioSimulator({ current, goal }: { goal: Goal | null
               <div key={key}>
                 <div className="grid grid-cols-2 items-center gap-2 text-sm text-slate-300">
                   <Help label={fields[key]} htmlFor={'projected-' + key} text={projectedHelp[key]} />
-                  <input id={'projected-' + key} aria-label={'Projected ' + fields[key]} inputMode="decimal" required aria-invalid={error}
+                  <input id={'projected-' + key} aria-label={'Projected ' + fields[key]} inputMode="decimal" required aria-invalid={error} aria-describedby={error ? 'projected-error-' + key : undefined}
                     className="min-w-0 rounded-lg border border-slate-700 bg-[#091426] p-2 text-right text-base text-white outline-emerald-400 aria-invalid:border-rose-400"
                     value={focused === key || error ? drafts[key] ?? String(value) : inr.format(value)}
                     onFocus={event => {
@@ -132,7 +132,7 @@ export default function ScenarioSimulator({ current, goal }: { goal: Goal | null
                     onBlur={() => setFocused(null)}
                     onChange={event => setDrafts({ ...drafts, [key]: event.target.value })} />
                 </div>
-                {error && <p className="text-xs text-rose-300">Enter a valid non-negative INR amount with up to two decimal places.</p>}
+                {error && <p id={'projected-error-' + key} className="text-xs text-rose-300">Enter a valid non-negative INR amount with up to two decimal places.</p>}
               </div>
             )
           })}

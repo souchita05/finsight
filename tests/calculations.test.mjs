@@ -468,3 +468,53 @@ test('scenario flexibility responds to investments while the personal goal affec
   }
   assert.equal(assess(project(demo, 'Temporary Income Loss')).score, null)
 })
+
+import { goalPercentage } from '../src/calculations/goal.ts'
+import { parseAmount } from '../src/inputs/parseAmount.ts'
+
+test('goal labels preserve incomplete, zero, exceeded and undefined states', () => {
+  for (const digits of [1, 2]) {
+    assert.equal(goalPercentage(progress(demo, fixed(160000.01)).achieved, digits), '<100%')
+    assert.equal(goalPercentage(null, digits), 'N/A')
+  }
+  assert.equal(goalPercentage(0, 1), '0.0%')
+  assert.equal(goalPercentage(0.0001, 1), '<0.1%')
+  assert.equal(goalPercentage(120, 1), '120.0%')
+})
+
+test('INR entry parses grouped amounts and rejects malformed or missing amounts', () => {
+  assert.equal(parseAmount(' ₹ 1,25,000.75 '), 125000.75)
+  for (const text of ['', ' ', '-10', '1.234', '1,23', '1e4', 'NaN', 'Infinity', '12₹34']) {
+    assert.ok(Number.isNaN(parseAmount(text)))
+  }
+})
+
+test('cross-check cash flow and score across 1,080 fictional combinations', () => {
+  let cases = 0
+  for (const salary of [0, 50000, 100000])
+  for (const emi of [0, 5000, 10000, 30000, 50000])
+  for (const investments of [0, 5000, 30000])
+  for (const essential of [0, 20000])
+  for (const liquid of [0, 50000, 300000])
+  for (const debt of [0, 200000, 500000, 600000]) {
+    const data = { ...demo, salary, emi, investments, essential, liquid, debt, assets: 500000 }
+    const result = assess(data)
+    const expenses = essential + 12000 + emi
+    const free = salary - expenses - investments
+    assert.equal(result.metrics.totalExpenses, expenses)
+    assert.equal(result.metrics.monthlySurplus, free)
+    assert.equal(result.metrics.netWorth, 500000 - debt)
+    if (!salary || !(essential + emi)) {
+      assert.equal(result.score, null)
+    } else {
+      const savings = free < 0 ? 0 : Math.min(20, (salary - expenses) * 100 / salary)
+      const flexibility = Math.max(0, Math.min(10, free * 100 / salary))
+      const reserves = Math.min(30, 5 * liquid / (essential + emi))
+      const repayments = Math.min(25, Math.max(0, 31.25 - 62.5 * emi / salary))
+      const leverage = Math.max(0, 15 - 15 * debt / 500000)
+      assert.equal(result.score, Math.round(savings + flexibility + reserves + repayments + leverage))
+    }
+    cases++
+  }
+  assert.equal(cases, 1080)
+})
