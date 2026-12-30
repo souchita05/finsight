@@ -1,3 +1,4 @@
+import CustomExpenses from './CustomExpenses'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
@@ -21,7 +22,7 @@ const groups = [
 
 const amount = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 
-export default function FinancialInputs({ fields, invalid, change, reset, data }: ReturnType<typeof useFinances>) {
+export default function FinancialInputs({ fields, invalid, change, reset, data, expenses }: ReturnType<typeof useFinances>) {
   const [focused, setFocused] = useState<Field | null>(null)
   return (
     <form className="card space-y-5" onSubmit={event => event.preventDefault()}>
@@ -58,6 +59,7 @@ export default function FinancialInputs({ fields, invalid, change, reset, data }
           })}
         </fieldset>
       ))}
+      <CustomExpenses {...expenses} />
       <p className="text-xs leading-5 text-slate-400">Exclude EMIs and investments from expenses. Outstanding debt is the full amount you still owe.</p>
       {data && data.assets < data.liquid && <p className="text-sm text-amber-300">Check total assets. They should include your liquid savings.</p>}
       <p className="text-xs leading-5 text-slate-300">Privacy · FinSight stores valid financial inputs locally in this browser. Anyone using this browser profile can see them. Reset to demo data before leaving a shared device.</p>

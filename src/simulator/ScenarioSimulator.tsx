@@ -93,6 +93,7 @@ export default function ScenarioSimulator({ current, target }: { target: number,
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_2fr]">
         <fieldset className="min-w-0 space-y-3">
           <legend className="mb-3 text-xs font-semibold uppercase tracking-widest text-emerald-300">Projected monthly amounts</legend>
+          {!!current.custom?.length && <p className="text-xs leading-5 text-slate-300">Essential and lifestyle amounts include custom expenses. Edit the combined totals here.</p>}
           {monthlyFields.map(key => {
             const value = projected[key]
             const error = !validAmount(value)

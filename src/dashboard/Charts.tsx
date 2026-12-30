@@ -18,6 +18,9 @@ export function Allocation({ data, surplus }: { data: Finances, surplus: number 
     { name: 'Lifestyle', value: data.lifestyle, fill: '#b89afa' },
     { name: 'EMIs', value: data.emi, fill: '#ffbd64' },
     { name: 'Investments', value: data.investments, fill: '#34d399' },
+    ...(data.custom ?? []).map((item, index) => ({
+      name: item.name, value: item.amount, fill: ['#fb8ca6', '#67e8f9', '#f0abfc'][index],
+    })),
     ...(surplus > 0 ? [{ name: 'Surplus', value: surplus, fill: '#a3e635' }] : []),
   ]
   const total = data.salary - Math.min(surplus, 0)
@@ -42,8 +45,8 @@ export function Allocation({ data, surplus }: { data: Finances, surplus: number 
         <dl className="min-w-0 divide-y divide-slate-700/60 text-sm">
           {rows.map(row => (
             <div key={row.name} className="flex flex-wrap items-center justify-between gap-1 py-2">
-              <dt className="flex items-center gap-2 text-slate-300">
-                <span className="size-2.5 rounded-full" style={{ background: row.fill }} />{row.name}
+              <dt className="flex min-w-0 items-center gap-2 wrap-anywhere text-slate-300">
+                <span className="size-2.5 shrink-0 rounded-full" style={{ background: row.fill }} />{row.name}
               </dt>
               <dd className="font-medium">{inr.format(row.value)}</dd>
             </div>

@@ -1,6 +1,8 @@
+import { expenseTotals, limit, nameError, type Expense } from './expenses.ts'
+
 export const keys = ['salary', 'essential', 'lifestyle', 'emi', 'investments', 'liquid', 'assets', 'debt'] as const
 export type Field = typeof keys[number]
-export type Finances = Record<Field, number>
+export type Finances = Record<Field, number> & { custom?: Expense[] }
 
 // Keep intermediate totals within safe integer precision in paise.
 export function validAmount(value: unknown): value is number {
@@ -9,8 +11,20 @@ export function validAmount(value: unknown): value is number {
 }
 
 export function isFinances(value: unknown): value is Finances {
-  return !!value && typeof value === 'object' &&
-    keys.every(key => validAmount((value as Partial<Finances>)[key]))
+  if (!value || typeof value !== 'object') return false
+  const input = value as Partial<Finances>
+  if (!keys.every(key => validAmount(input[key]))) return false
+  const { custom } = input
+  if (custom !== undefined) {
+    if (!Array.isArray(custom) || custom.length > limit ||
+        !custom.every(item => item && typeof item.name === 'string' && validAmount(item.amount) &&
+          (item.kind === 'Essential' || item.kind === 'Lifestyle'))) return false
+    const names = custom.map(item => item.name)
+    if (names.some(name => nameError(name, names))) return false
+    const totals = expenseTotals(value as Finances)
+    if (!validAmount(totals.essential) || !validAmount(totals.lifestyle)) return false
+  }
+  return true
 }
 
 export function calculate(input: Finances) {
@@ -19,8 +33,9 @@ export function calculate(input: Finances) {
   const salary = paise(input.salary)
   const emi = paise(input.emi)
   const investments = paise(input.investments)
-  const required = paise(input.essential) + emi
-  const surplus = salary - required - paise(input.lifestyle) - investments
+  const totals = expenseTotals(input)
+  const required = paise(totals.required)
+  const surplus = salary - required - paise(totals.lifestyle) - investments
   const percent = (amount: number) => salary === 0 ? null : amount / salary * 100
   return {
     monthlySurplus: surplus / 100,

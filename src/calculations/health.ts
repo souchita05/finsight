@@ -1,3 +1,4 @@
+import { expenseTotals } from './expenses.ts'
 import { calculate, isFinances, type Finances } from './index.ts'
 
 export function rating(score: number) {
@@ -15,10 +16,10 @@ export function assess(input: Partial<Finances> | null, target: number) {
   const coverage = metrics?.emergencyCoverage ?? null
   const emi = metrics?.emiToIncome ?? null
   const debt = !data ? null : data.debt === 0 ? 0 : data.assets ? data.debt / data.assets : null
-  const goal = data && validTarget(target, data.essential + data.emi) ? target : null
+  const goal = data && validTarget(target, expenseTotals(data).required) ? target : null
   const deficit = metrics && metrics.monthlySurplus < 0
   const reasons: string[] = []
-  if (!data) reasons.push('Complete all eight financial inputs with valid amounts.')
+  if (!data) reasons.push('Complete the financial inputs and check any custom expenses.')
   else {
     if (savings === null || emi === null) reasons.push('Zero salary makes the income ratios undefined.')
     if (coverage === null) reasons.push('Coverage requires positive essentials or EMI payments.')
@@ -69,14 +70,15 @@ export function insights(data: Finances, health: ReturnType<typeof assess>, mone
     'EMIs use ' + emi.toFixed(1) + '% of pay.'
   add('Debt burden', burden + ' ' + payments, debt === null || debt >= 1 || (emi ?? 0) >= 50 ? 4 : (emi ?? 0) > 10 ? 1 : 0)
 
-  const gap = goal ? Math.round(((data.essential + data.emi) * goal - data.liquid) * 100) / 100 : null
+  const totals = expenseTotals(data)
+  const gap = goal ? Math.round((totals.required * goal - data.liquid) * 100) / 100 : null
   add('Emergency savings', months === null ? 'No essentials or EMIs are recorded, so coverage is undefined.' :
     gap === null ? 'Select a valid target to measure progress.' :
     gap > 0 ? money(gap) + ' more would cover your ' + goal + '-month target.' :
     'Your liquid savings cover the ' + goal + '-month target.', months !== null && gap !== null && gap > 0 ? (months < 1 ? 3 : 1) : 0)
 
   const share = (amount: number) => data.salary ? (amount / data.salary * 100).toFixed(1) + '%' : money(amount)
-  add('Income allocation', 'Essentials use ' + share(data.essential) + ', lifestyle costs ' +
-    share(data.lifestyle) + ' and investments ' + share(data.investments) + (data.salary ? ' of pay.' : ' per month.'))
+  add('Income allocation', 'Essentials use ' + share(totals.essential) + ', lifestyle costs ' +
+    share(totals.lifestyle) + ' and investments ' + share(data.investments) + (data.salary ? ' of pay.' : ' per month.'))
   return items.sort((a, b) => b.priority - a.priority)
 }

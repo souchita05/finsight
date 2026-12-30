@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { isFinances, keys, validAmount, type Field, type Finances } from '../calculations'
 import { demo } from '../dashboard/sample'
 
-const storageKey = 'finsight.inputs.v1'
+import { readSaved, storageKey } from './storage'
+import { limit, nameError, removeExpense, type Expense } from '../calculations/expenses'
+
+type Draft = Omit<Expense, 'amount'> & { amount: string }
 
 function load(): Finances {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
-    if (isFinances(saved)) return saved
+    const saved = readSaved(localStorage.getItem(storageKey))
+    if (saved) return saved
   } catch { /* Storage may be disabled. */ }
   return demo
 }
@@ -23,11 +26,22 @@ export function parseAmount(raw: string) {
 }
 
 export function useFinances() {
-  const [fields, setFields] = useState(() => drafts(load()))
+  const [initial] = useState(load)
+  const [fields, setFields] = useState(() => drafts(initial))
+  const [custom, setCustom] = useState<Draft[]>(() =>
+    (initial.custom ?? []).map(item => ({ ...item, amount: String(item.amount) })))
   const [storageError, setStorageError] = useState(false)
-  const values = Object.fromEntries(keys.map(k => [k, parseAmount(fields[k])])) as Finances
+  const values: Finances = Object.fromEntries(keys.map(k => [k, parseAmount(fields[k])])) as Record<Field, number>
   const invalid = keys.filter(k => !validAmount(values[k]))
-  const data = invalid.length ? null : values
+  const names = custom.map(item => item.name)
+  const errors = custom.map(item => ({
+    name: nameError(item.name, names),
+    amount: !validAmount(parseAmount(item.amount)),
+  }))
+  if (custom.length) values.custom = custom.map(({ name, amount, kind }) => ({
+    name: name.trim(), amount: parseAmount(amount), kind,
+  }))
+  const data = isFinances(values) ? values : null
   const serialized = data && JSON.stringify(data)
 
   useEffect(() => {
@@ -42,8 +56,17 @@ export function useFinances() {
 
   return {
     fields, data, invalid, storageError,
-    isDemo: data && keys.every(k => data[k] === demo[k]),
+    isDemo: data && !custom.length && keys.every(k => data[k] === demo[k]),
     change: (key: Field, value: string) => setFields(prev => ({ ...prev, [key]: value })),
-    reset: () => setFields(drafts(demo)),
+    reset: () => { setFields(drafts(demo)); setCustom([]) },
+    expenses: {
+      custom, errors,
+      overflow: !data && !invalid.length && !errors.some(error => error.name || error.amount),
+      add: () => setCustom(rows => rows.length >= limit ? rows :
+        [...rows, { name: '', amount: '', kind: 'Essential' }]),
+      edit: (index: number, patch: Partial<Draft>) =>
+        setCustom(rows => rows.map((item, i) => i === index ? { ...item, ...patch } : item)),
+      remove: (index: number) => setCustom(rows => removeExpense(rows, index)),
+    },
   }
 }

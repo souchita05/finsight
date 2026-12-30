@@ -212,3 +212,76 @@ test('scenario scores use one target, allow N/A on either side and preserve inpu
   assert.equal(assess(project({ ...actual, salary: 0 }, null, { salary: 95000 }), 6).score, 85)
   assert.deepEqual(actual, demo)
 })
+
+import { expenseTotals, removeExpense } from '../src/calculations/expenses.ts'
+import { readSaved } from '../src/inputs/storage.ts'
+
+const transit = { name: 'Metro pass', amount: 2000, kind: 'Essential' }
+const hobby = { name: 'Pottery', amount: 3000, kind: 'Lifestyle' }
+const named = { ...demo, custom: [transit, hobby] }
+
+test('custom costs match equivalent base expenses in metrics, score and insights', () => {
+  const combined = { ...demo, essential: 32000, lifestyle: 15000 }
+  assert.deepEqual(expenseTotals(named), { essential: 32000, lifestyle: 15000, required: 40000 })
+  const result = calculate(named)
+  assert.equal(result.monthlySurplus, 20000)
+  assert.equal(result.savingsRate, 40000 / 95000 * 100)
+  assert.equal(result.emergencyCoverage, 4)
+  assert.deepEqual(assess(named, 6), assess(combined, 6))
+  assert.deepEqual(insights(named, assess(named, 6), String),
+    insights(combined, assess(combined, 6), String))
+  assert.equal(assess(named, 6).score, 84)
+})
+
+test('changing classification changes coverage but not surplus', () => {
+  const revised = { ...named, custom: [{ ...transit, kind: 'Lifestyle' }, hobby] }
+  assert.equal(calculate(revised).emergencyCoverage, calculate(demo).emergencyCoverage)
+  assert.equal(calculate(revised).monthlySurplus, calculate(named).monthlySurplus)
+  assert.equal(calculate({ ...named, essential: 0, emi: 0 }).emergencyCoverage, 80)
+})
+
+test('third category can cause a deficit and loss of savings points', () => {
+  const data = { ...named, custom: [...named.custom, { ...hobby, name: 'Travel', amount: 20000.01 }] }
+  assert.equal(calculate(data).monthlySurplus, -0.01)
+  assert.equal(assess(data, 6).parts[0].points, 0)
+})
+
+test('storage accepts legacy v1.0 records and round-trips named expenses', () => {
+  for (const data of [demo, named, { ...demo, custom: [] }]) {
+    assert.deepEqual(readSaved(JSON.stringify(data)), data)
+  }
+  assert.equal(readSaved('{'), null)
+  assert.equal(readSaved(null), null)
+})
+
+test('invalid categories cannot enter calculations or saved records', () => {
+  for (const custom of [null, [null], [{ ...transit, name: ' ' }], [{ ...hobby, name: 'EMIs' }],
+    [{ ...hobby, name: 'x'.repeat(33) }], [{ ...hobby, kind: 'Other' }],
+    [transit, { ...transit, name: ' METRO PASS ' }],
+    ...[-1, 0.001, Infinity, '100', null].map(amount => [{ ...transit, amount }]),
+    [1, 2, 3, 4].map(i => ({ ...transit, name: String(i) }))]) {
+    const data = { ...demo, custom }
+    assert.throws(() => calculate(data), RangeError)
+    assert.equal(readSaved(JSON.stringify(data)), null)
+  }
+})
+
+test('removal preserves remaining categories and restores original results', () => {
+  const custom = removeExpense(named.custom, 0)
+  assert.deepEqual(custom, [hobby])
+  assert.equal(calculate({ ...demo, custom }).monthlySurplus, 22000)
+  assert.deepEqual(calculate({ ...demo, custom: removeExpense(custom, 0) }), calculate(demo))
+  assert.deepEqual(named.custom, [transit, hobby])
+})
+
+test('scenario totals count custom costs once without changing the original record', () => {
+  const snapshot = JSON.stringify(named)
+  assert.deepEqual(calculate(project(named, null)), calculate(named))
+  const moved = project(named, 'Relocation')
+  assert.equal(moved.essential, 38400)
+  assert.equal(moved.lifestyle, 18000)
+  assert.equal(calculate(moved).monthlySurplus, 10600)
+  assert.equal(calculate(project(named, null, { essential: 30000 })).monthlySurplus, 22000)
+  assert.equal(calculate(project(named, 'Temporary Income Loss')).monthlySurplus, -75000)
+  assert.equal(JSON.stringify(named), snapshot)
+})

@@ -1,3 +1,4 @@
+import { expenseTotals } from './expenses.ts'
 import type { Finances } from './index'
 
 export const monthlyFields = ['salary', 'essential', 'lifestyle', 'emi', 'investments'] as const
@@ -11,7 +12,10 @@ export const presets = {
 export type Preset = keyof typeof presets
 
 export function project(current: Finances, preset: Preset | null, edits: Partial<Record<MonthlyField, number>> = {}) {
-  const projected = { ...current }
+  // Scenario fields represent all expenses, including named categories.
+  const { essential, lifestyle } = expenseTotals(current)
+  const projected = { ...current, essential, lifestyle }
+  delete projected.custom
   const increase = (amount: number, percent: number) =>
     Math.round(Math.round(amount * 100) * (100 + percent) / 100) / 100
   switch (preset) {
@@ -19,8 +23,8 @@ export function project(current: Finances, preset: Preset | null, edits: Partial
       projected.salary = increase(current.salary, 20)
       break
     case 'Relocation':
-      projected.essential = increase(current.essential, 20)
-      projected.lifestyle = increase(current.lifestyle, 20)
+      projected.essential = increase(essential, 20)
+      projected.lifestyle = increase(lifestyle, 20)
       break
     case 'Increased Investments':
       projected.investments = increase(current.investments, 25)

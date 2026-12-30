@@ -1,3 +1,4 @@
+import { expenseTotals } from '../calculations/expenses'
 import { useState } from 'react'
 import Health from './Health'
 import ScenarioSimulator from '../simulator/ScenarioSimulator'
@@ -72,7 +73,7 @@ export default function Dashboard() {
               <Balances data={data} />
             </>
           )}
-          <EmergencyGoal draft={draft} setDraft={setDraft} coverage={results?.emergencyCoverage} monthly={data ? data.essential + data.emi : 0} />
+          <EmergencyGoal draft={draft} setDraft={setDraft} coverage={results?.emergencyCoverage} monthly={data ? expenseTotals(data).required : 0} />
         </div>
       </div>
       <ScenarioSimulator target={target} current={data} />
