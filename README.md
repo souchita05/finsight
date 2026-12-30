@@ -8,7 +8,7 @@ A salary, a bank balance and a list of loan payments answer different questions.
 
 FinSight brings monthly cash flow and current balances into one INR snapshot. You can see what remains after investments, check emergency reserves and explore a decision before changing your budget.
 
-**Version status** — This guide covers unreleased v1.1 on `feature/v1.1`. The live link follows `main`. Run this branch locally to try the screens below.
+**Release v1.1.0** · [Source at this release](https://github.com/souchita05/finsight/tree/v1.1.0)
 
 ![FinSight welcome screen with personal and demo entry options](docs/screenshots/welcome.png)
 
@@ -83,10 +83,11 @@ FinSight is a client-side React 19 and TypeScript 5.9 application built with Vit
 
 ### Run locally
 
-Use Node.js 24 (the CI version), npm and a checkout containing the local feature branch. From the repository root run
+Use Node.js 24 (the CI version), npm and Git. From the directory where you want to clone the project, run
 
 ```sh
-git switch feature/v1.1
+git clone --branch v1.1.0 https://github.com/souchita05/finsight.git
+cd finsight
 npm ci
 npm run dev
 ```

@@ -1,6 +1,6 @@
 # FinSight changelog
 
-## v1.1.0 — Unreleased
+## v1.1.0 — Released
 
 ### Features and user experience
 
