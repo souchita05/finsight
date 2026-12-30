@@ -1,3 +1,4 @@
+import { metrics } from './explanations'
 import Help from './Help'
 import type { Finances } from '../calculations'
 import { expenseTotals } from '../calculations/expenses'
@@ -29,12 +30,12 @@ export default function EmergencyGoal({ data, coverage, state }: {
           ))}
         </div>
       </div>
-      <label className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-300">
-        {fixed ? 'Goal amount (₹)' : 'Goal in months'}
-        <input inputMode="decimal" required autoComplete="off" value={draft.text} onChange={e => edit(e.target.value)}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-300">
+        <Help htmlFor="personal-goal" label={fixed ? 'Goal amount (₹)' : 'Goal in months'} text={fixed ? 'Enter the full INR goal, including savings already on hand. Do not enter just the gap. Changes in expenses leave this target fixed.' : 'Enter the number of months to cover. The target follows essential costs and EMIs, excluding lifestyle expenses and investments.'} />
+        <input id="personal-goal" inputMode="decimal" required autoComplete="off" value={draft.text} onChange={e => edit(e.target.value)}
           aria-invalid={!goal} aria-describedby={!goal ? 'goal-error' : undefined}
           className="w-44 max-w-full rounded-lg border border-slate-600 bg-[#091426] px-3 py-2 text-right text-base text-white aria-invalid:border-rose-300" />
-      </label>
+      </div>
       {!goal && <p id="goal-error" role="alert" className="text-sm text-rose-300">Last valid goal retained. Enter a positive {fixed ? 'INR amount' : 'number of months'} with up to two decimal places.</p>}
       {storageError && <p className="text-sm text-amber-200">This goal could not be saved locally.</p>}
       {goal && data && targetAmount === null && <p className="text-sm text-amber-200">
@@ -42,14 +43,14 @@ export default function EmergencyGoal({ data, coverage, state }: {
       </p>}
       <dl className="space-y-2 text-sm text-slate-300 [&>div]:flex [&>div]:flex-wrap [&>div]:items-center [&>div]:justify-between [&>div]:gap-1 [&_dd]:font-medium [&_dd]:text-white">
         <div><dt><Help label="Liquid emergency savings" text="Cash and savings readily available for emergencies. This amount is already included in assets. Detailed entry uses only the amounts you earmark." /></dt><dd>{money(data?.liquid ?? null)}</dd></div>
-        <div><dt>Monthly commitments</dt><dd>{money(data ? expenseTotals(data).required : null)}</dd></div>
+        <div><dt><Help label="Monthly commitments" text="Base and custom essentials plus EMIs, excluding lifestyle expenses and investments. These determine coverage and month-based goals." /></dt><dd>{money(data ? expenseTotals(data).required : null)}</dd></div>
         <div><dt><Help label="Emergency coverage" text="Liquid savings divided by monthly essentials, including custom Essential expenses, plus EMIs. Zero commitments make coverage undefined." /></dt><dd>{coverage == null ? 'N/A' : coverage.toFixed(2) + ' months'}</dd></div>
-        <div><dt>Personal target</dt><dd>{money(targetAmount)}</dd></div>
-        <div><dt>Remaining</dt><dd>{money(remaining)}</dd></div>
+        <div><dt><Help label="Personal target" text={metrics.targetAmount} /></dt><dd>{money(targetAmount)}</dd></div>
+        <div><dt><Help label="Remaining" text={metrics.remaining} /></dt><dd>{money(remaining)}</dd></div>
       </dl>
       <div aria-live="polite">
         <div className="flex justify-between gap-2 text-sm text-emerald-300">
-          <span>{remaining === 0 ? 'Goal reached' : 'Goal achieved'}</span>
+          <Help label={remaining === 0 ? 'Goal reached' : 'Goal achieved'} text={metrics.achieved} />
           <strong>{achieved === null ? 'N/A' : achieved.toFixed(1) + '%'}</strong>
         </div>
         {achieved !== null && <progress aria-label="Personal emergency goal" max={100} value={Math.min(100, achieved)}

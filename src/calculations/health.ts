@@ -12,39 +12,43 @@ export function assess(input: Partial<Finances> | null) {
   const data = isFinances(input) ? input : null
   const metrics = data && calculate(data)
   const savings = metrics?.savingsRate ?? null
+  const flexibility = data && metrics && data.salary > 0 ? metrics.monthlySurplus / data.salary * 100 : null
   const coverage = metrics?.emergencyCoverage ?? null
   const emi = metrics?.emiToIncome ?? null
   const debt = !data ? null : data.debt === 0 ? 0 : data.assets ? data.debt / data.assets : null
-  const deficit = metrics && metrics.monthlySurplus < 0
+  const deficit = !!metrics && metrics.monthlySurplus < 0
   const reasons: string[] = []
   if (!data) reasons.push('Complete the financial inputs and check any custom expenses.')
   else {
     if (savings === null || emi === null) reasons.push('Zero salary makes the income ratios undefined.')
     if (coverage === null) reasons.push('Coverage requires positive essentials or EMI payments.')
-    if (debt === null) reasons.push('Debt cannot be compared with zero assets.')
+
   }
   function part(name: string, weight: number, fraction: number | null, rule: string) {
     const points = fraction === null ? null : weight * Math.min(1, Math.max(0, fraction))
     return { name, weight, points, rule }
   }
   const parts = [
-    part('Potential Savings Rate', 30, savings === null ? null : deficit ? 0 : savings / 20,
+    part('Potential Savings Rate', 20, deficit ? 0 : savings === null ? null : savings / 20,
       (savings === null ? '' : savings.toFixed(2) + '%. ') +
       'Points rise evenly from 0% to 20% potential savings. A monthly deficit earns zero.'),
+    part('Monthly cash flow flexibility', 10, deficit ? 0 : flexibility === null ? null : flexibility / 10,
+      (flexibility === null ? '' : flexibility.toFixed(2) + '%. ') +
+      'Unallocated surplus divided by take-home pay. Points rise evenly from 0% to 10%. A deficit earns zero.'),
     part('Emergency fund', 30, coverage === null ? null : coverage / benchmarkMonths,
       (coverage !== null ? coverage.toFixed(2) + ' of ' + benchmarkMonths + ' months. ' : '') +
       'Divide months covered by the fixed six-month benchmark and multiply by 30.'),
     part('EMI share', 25, emi === null ? null : (50 - emi) / 40,
       (emi === null ? '' : emi.toFixed(2) + '%. ') +
       'Full points through 10% of salary, falling evenly to zero at 50%.'),
-    part('Debt to assets', 15, debt === null ? null : 1 - debt,
+    part('Debt to assets', 15, !data ? null : debt === null ? 0 : 1 - debt,
       (debt === null ? '' : (debt * 100).toFixed(2) + '%. ') +
-      'Full points with no debt, falling evenly to zero when debt equals or exceeds assets.'),
+      'Full points with no debt, falling evenly to zero at 100%. Positive debt with zero assets earns zero.'),
   ]
   // Absorb floating-point noise at half-point ties before rounding the total.
   const score = parts.some(p => p.points === null) ? null :
     Math.round(parts.reduce((total, p) => total + p.points!, 0) + 100 * Number.EPSILON)
-  return { score, parts, reasons, metrics, debt }
+  return { score, parts, reasons, metrics, debt, flexibility }
 }
 
 export function insights(data: Finances, health: ReturnType<typeof assess>, money: (amount: number) => string, goal: Goal | null = defaultGoal) {
@@ -55,8 +59,9 @@ export function insights(data: Finances, health: ReturnType<typeof assess>, mone
   function add(title: string, text: string, priority = 0) {
     items.push({ title, text, priority })
   }
-  add('Cash flow', cash < 0 ? 'Monthly outflows exceed pay by ' + money(-cash) + '. Review flexible spending and investment commitments.' :
-    cash > 0 ? money(cash) + ' remains each month after expenses, EMIs and investments.' :
+  add('Cash flow', cash < 0 ? 'Monthly outflows exceed pay by ' + money(-cash) + '. Potential savings and flexibility both earn zero points.' :
+    cash > 0 ? money(cash) + ' remains each month after expenses, EMIs and investments. ' +
+      health.flexibility?.toFixed(1) + '% of pay is unallocated.' :
     'Your monthly cash flow breaks even. No surplus remains for unexpected costs.', cash < 0 ? 5 : cash === 0 ? 1 : 0)
 
   const burden = data.debt === 0 ? 'No outstanding debt entered.' :

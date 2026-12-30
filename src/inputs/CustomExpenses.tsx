@@ -1,3 +1,4 @@
+import Help from '../dashboard/Help'
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Plus, Trash2 } from 'lucide-react'
@@ -23,33 +24,33 @@ export default function CustomExpenses({ custom, errors, add, edit, remove, over
         return (
           <div key={id} className="space-y-2 rounded-xl border border-slate-700 p-3">
             <div className="flex items-end gap-2">
-              <label className="min-w-0 flex-1 text-xs text-slate-300">
-                Expense name {index + 1}
-                <input className={control} value={item.name} required autoComplete="off"
+              <div className="min-w-0 flex-1 text-xs text-slate-300">
+                <Help htmlFor={id} label={'Expense name ' + (index + 1)} text="Use a unique label for a recurring cost shown separately in the chart. Remove the same expense from the base amount to avoid double counting." />
+                <input id={id} className={control} value={item.name} required autoComplete="off"
                   maxLength={nameLimit} placeholder="e.g. Metro pass"
                   aria-invalid={!!error.name} aria-describedby={error.name ? id + '-name' : undefined}
                   onChange={e => edit(index, { name: e.target.value })} />
-              </label>
+              </div>
               <button type="button" aria-label={'Remove expense ' + (index + 1) + ' ' + item.name}
                 className="cursor-pointer rounded-lg p-2.5 text-rose-300 hover:bg-rose-400/10"
                 onClick={() => remove(index)}><Trash2 size={18} /></button>
             </div>
             {error.name && <p id={id + '-name'} className="text-xs text-rose-300">{error.name}</p>}
-            <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
-              <label className="min-w-0">Monthly ₹
-                <input className={control} required inputMode="decimal" autoComplete="off"
+            <div className="grid sm:grid-cols-2 gap-2 text-xs text-slate-300">
+              <div className="min-w-0"><Help htmlFor={id + '-value'} label="Monthly ₹" text="Enter this cost once per month. Exclude EMIs and investments. It reduces surplus and potential savings." />
+                <input id={id + '-value'} className={control} required inputMode="decimal" autoComplete="off"
                   aria-invalid={error.amount} aria-describedby={error.amount ? id + '-amount' : undefined}
                   value={focus === index || error.amount ? item.amount : amount.format(parseAmount(item.amount))}
                   onFocus={e => { flushSync(() => setFocus(index)); e.target.select() }}
                   onBlur={() => setFocus(null)} onChange={e => edit(index, { amount: e.target.value })} />
-              </label>
-              <label className="min-w-0">Classification
-                <select className={control} value={item.kind}
+              </div>
+              <div className="min-w-0"><Help htmlFor={id + '-kind'} label="Classification" text="Choose Essential for necessary costs and Lifestyle for optional spending. Both reduce surplus. Only Essential increases emergency commitments." />
+                <select id={id + '-kind'} className={control} value={item.kind}
                   onChange={e => edit(index, { kind: e.target.value as Expense['kind'] })}>
                   <option>Essential</option>
                   <option>Lifestyle</option>
                 </select>
-              </label>
+              </div>
             </div>
             {error.amount && <p id={id + '-amount'} className="text-xs text-rose-300">Enter ₹0 or more with up to two decimal places.</p>}
           </div>

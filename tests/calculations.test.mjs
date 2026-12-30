@@ -91,7 +91,7 @@ const points = patch => health(patch).parts.map(p => p.points)
 
 test('round only the final score and share the target with projections', () => {
   assert.equal(health().score, 85)
-  assert.equal(health().parts[1].points, 30 * (160000 / 38000 / 6))
+  assert.equal(health().parts[2].points, 30 * (160000 / 38000 / 6))
   assert.equal(assess(project(demo, 'Relocation')).score, 83)
   assert.equal(health({ debt: 0, assets: 0, liquid: 240000 }).score, 100)
   assert.equal(health({ salary: 1000, liquid: 0, debt: 900000 }).score, 0)
@@ -104,7 +104,7 @@ test('all classification boundaries', () => {
 
 test('savings interpolation, cap and negative surplus override', () => {
   const base = { salary: 100000, investments: 0 }
-  for (const [essential, expected] of [[80000,0],[70000,15],[60000,30],[50000,30]]) {
+  for (const [essential, expected] of [[80000,0],[70000,10],[60000,20],[50000,20]]) {
     assert.equal(points({ ...base, essential })[0], expected)
   }
   const deficit = health({ investments: 50000 })
@@ -114,19 +114,19 @@ test('savings interpolation, cap and negative surplus override', () => {
 
 test('emergency and EMI thresholds', () => {
   for (const [liquid, expected] of [[0,0],[114000,15],[228000,30],[300000,30]]) {
-    assert.equal(points({ liquid })[1], expected)
+    assert.equal(points({ liquid })[2], expected)
   }
   for (const [emi, expected] of [[0,25],[10000,25],[30000,12.5],[50000,0],[70000,0]]) {
-    assert.equal(points({ salary: 100000, emi })[2], expected)
+    assert.equal(points({ salary: 100000, emi })[3], expected)
   }
 })
 
-test('debt-free, equal debt, excessive debt and undefined asset ratio', () => {
-  assert.equal(points({ assets: 0, debt: 0 })[3], 15)
-  assert.equal(points({ debt: 400000 })[3], 7.5)
-  assert.equal(points({ debt: 800000 })[3], 0)
-  assert.equal(points({ debt: 9000000 })[3], 0)
-  assert.equal(health({ assets: 0 }).score, null)
+test('debt-free, equal debt, excessive debt and zero assets', () => {
+  assert.equal(points({ assets: 0, debt: 0 })[4], 15)
+  assert.equal(points({ debt: 400000 })[4], 7.5)
+  assert.equal(points({ debt: 800000 })[4], 0)
+  assert.equal(points({ debt: 9000000 })[4], 0)
+  assert.equal(health({ assets: 0 }).score, 76)
 })
 
 test('missing values, zero income and undefined denominators explain N/A', () => {
@@ -170,7 +170,7 @@ test('emergency coverage includes EMI even without essential expenses', () => {
 })
 
 test('component weights and half-point ties round correctly', () => {
-  assert.deepEqual(health().parts.map(p => p.weight), [30, 30, 25, 15])
+  assert.deepEqual(health().parts.map(p => p.weight), [20, 10, 30, 25, 15])
   const input = { salary: 100, essential: 72, lifestyle: 0, investments: 0, emi: 28,
     liquid: 0, assets: 100, debt: 55 }
   assert.equal(assess(input).score, 21)
@@ -179,7 +179,7 @@ test('component weights and half-point ties round correctly', () => {
     // Base score 25 for EMI, zero for debt, up to 30 each for savings and reserves.
     const savings = threshold === 40 ? 0 : 20
     const required = 100 - savings
-    const liquid = (threshold - 0.5 - 25 - savings * 1.5) * required / 5
+    const liquid = (threshold - 0.5 - 25 - savings - Math.min(savings, 10)) * required / 5
     const values = { ...input, essential: required, emi: 0, assets: 1000, debt: 1000, liquid }
     assert.equal(assess(values).score, threshold)
     assert.equal(assess({ ...values, liquid: liquid - 0.01 }).score, threshold - 1)
@@ -401,8 +401,8 @@ test('detailed balances can yield negative net worth and zero emergency coverage
   const actual = activeFinances(demo, 'detailed', { balances: { bank: 50000 }, emergency: {} })
   assert.equal(calculate(actual).netWorth, -250000)
   assert.equal(calculate(actual).emergencyCoverage, 0)
-  assert.equal(assess(actual).parts[1].points, 0)
-  assert.equal(assess(actual).parts[3].points, 0)
+  assert.equal(assess(actual).parts[2].points, 0)
+  assert.equal(assess(actual).parts[4].points, 0)
   assert.match(insights(actual, assess(actual), String).find(i => i.title === 'Debt burden').text, /250000/)
 })
 
@@ -422,4 +422,49 @@ test('cash flow preserves negative remaining income and undefined rates', () => 
   assert.equal(result.remainingIncome, -55000)
   assert.equal(result.monthlySurplus, -75000)
   assert.equal(result.savingsRate, null)
+})
+
+test('potential savings and flexibility scale independently and cap at 20 and 10', () => {
+  const input = { ...demo, salary: 100000, essential: 65000 }
+  for (const [investments, expected] of [[15000, 0], [10000, 5], [5000, 10], [0, 10]]) {
+    const result = assess({ ...input, investments })
+    assert.deepEqual(result.parts.slice(0, 2).map(p => p.points), [15, expected])
+  }
+  assert.deepEqual(points({ investments: 0 }).slice(0, 2), [20, 10])
+  assert.deepEqual(points({ investments: 45000 }).slice(0, 2), [20, 0])
+})
+
+test('a one-paisa deficit zeros both components even with a Good overall score', () => {
+  const input = { ...demo, investments: 45000.01, liquid: 228000, debt: 0 }
+  const result = assess(input)
+  assert.equal(result.score, 70)
+  assert.equal(rating(result.score), 'Good')
+  assert.deepEqual(result.parts.slice(0, 2).map(p => p.points), [0, 0])
+  assert.match(insights(input, result, String)[0].text, /exceed pay by 0.01/)
+})
+
+test('zero income leaves the total undefined and debt exceptions do not invalidate other components', () => {
+  const zero = health({ salary: 0 })
+  assert.equal(zero.flexibility, null)
+  assert.equal(zero.score, null)
+  assert.deepEqual(zero.parts.slice(0, 2).map(p => p.points), [0, 0])
+  const noAssets = health({ assets: 0, liquid: 0 })
+  assert.equal(noAssets.debt, null)
+  assert.equal(noAssets.score, 55)
+  assert.equal(health({ assets: 0, liquid: 0, debt: 0 }).score, 70)
+})
+
+test('scenario flexibility responds to investments while the personal goal affects only progress', () => {
+  const projected = project(demo, null, { investments: 40250 })
+  const expected = assess({ ...demo, investments: 40250 })
+  assert.deepEqual(assess(projected), expected)
+  assert.equal(expected.flexibility, 5)
+  assert.equal(expected.score, 80)
+  assert.equal(expected.metrics.savingsRate, assess(demo).metrics.savingsRate)
+  for (const goal of [fixed(100000), months(12), null]) {
+    insights(projected, expected, String, goal)
+    assert.deepEqual(assess(projected), expected)
+    assert.equal(assess(demo).score, 85)
+  }
+  assert.equal(assess(project(demo, 'Temporary Income Loss')).score, null)
 })

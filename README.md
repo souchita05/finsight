@@ -64,24 +64,25 @@ Each component is clamped between zero and its weight. Rates in this table are p
 
 | Component | Maximum | Points before clamping |
 | --- | ---: | --- |
-| Savings | 30 | 30 × potential savings rate ÷ 20, or zero with a deficit |
+| Potential savings | 20 | 20 × potential savings rate ÷ 20, or zero with a deficit |
+| Monthly cash flow flexibility | 10 | 10 × (unallocated surplus ÷ take-home pay × 100) ÷ 10, or zero with a deficit |
 | Emergency fund | 30 | 30 × months covered ÷ 6 |
 | EMI share | 25 | 25 × (50 − EMI share) ÷ 40 |
 | Debt burden | 15 | 15 × (1 − debt ÷ assets) |
 
-With no debt, the debt component earns 15 even when assets are zero. Positive debt with zero assets leaves the ratio undefined. Missing financial inputs or undefined required ratios produce **N/A** with an explanation.
+With no debt, the debt component earns 15 even when assets are zero. Positive debt with zero assets earns zero debt points even though the ratio itself is undefined. Missing financial inputs or undefined required ratios produce **N/A** with an explanation.
 
 **80–100** Strong · **60–79** Good · **40–59** Needs Attention · **0–39** Vulnerable
 
-The score and rule-based insights depend on user-provided information and configurable assumptions. They are illustrative and do not constitute a credit score or professional financial assessment.
+The score and rule-based insights depend on user-provided information and configurable assumptions. They are illustrative and unvalidated and do not constitute a credit score or professional financial assessment.
 
 ### Reading the score
 
-Savings points rise linearly from 0% to 20%. A negative monthly surplus overrides a positive potential savings rate, even if investments are high. Emergency points rise linearly until six months of coverage. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
+Potential savings points rise linearly from 0% to 20%. Flexibility points rise linearly from 0% to 10%. Both measures include unallocated surplus, but only potential savings includes investments. They overlap and neither verifies actual savings. A deficit triggers a warning and zeros both components regardless of the total score. Emergency points rise linearly until six months of coverage. EMIs earn full points through 10% of pay and zero at 50% or more. Debt points fall from 15 with zero debt to zero when debt reaches total assets. Classifications use the rounded total, with half points rounding up. Component values shown to two decimals can differ slightly from the precision used in the sum.
 
-For the fictional example, the six-month target is ₹2,28,000. The four components contribute 30, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing the personal goal to twelve months raises the target to ₹4,56,000 and leaves the score at **85/100 (Strong)**.
+For the fictional example, the six-month target is ₹2,28,000. The five components contribute 20, 10, approximately 21.0526, 25 and 9.375 points. The result is **85/100 (Strong)**. Changing the personal goal to twelve months raises the target to ₹4,56,000 and leaves the score at **85/100 (Strong)**.
 
-Zero pay makes both income ratios undefined. If essentials and EMIs are both zero, emergency coverage is undefined. Neither case earns a substitute score. Personal goals accept positive amounts or months with up to two decimal places. Zero commitments make a months-based target unavailable. Fixed INR progress remains available. Invalid goal edits leave the last valid setting saved and do not invalidate the score.
+Zero pay makes income-based ratios undefined. If essentials and EMIs are both zero, emergency coverage is undefined. Neither case earns a substitute score. Personal goals accept positive amounts or months with up to two decimal places. Zero commitments make a months-based target unavailable. Fixed INR progress remains available. Invalid goal edits leave the last valid setting saved and do not invalidate the score.
 
 ### Personalised insight rules
 
@@ -100,9 +101,9 @@ These fixed rules cannot verify balances, predict future costs or account for de
 
 ### Current and projected scores
 
-Both columns use identical weights and the fixed six-month benchmark. The simulator recalculates personal targets using projected commitments in months mode and keeps the same rupee target in fixed mode. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the potential savings rate unchanged unless salary or other costs change. Crossing into a deficit still removes all savings points. Liquid savings, assets and debt stay fixed.
+Both columns use identical weights and the fixed six-month benchmark. The simulator recalculates personal targets using projected commitments in months mode and keeps the same rupee target in fixed mode. Presets start from current inputs each time. Manual overrides replace individual projected monthly figures. Salary affects savings and EMI shares, essentials and EMIs affect coverage, and lifestyle costs affect savings. Increasing investments reduces surplus by the same amount, leaving the potential savings rate unchanged unless salary or other costs change. Higher contributions can reduce flexibility points. A deficit removes both savings and flexibility points. Liquid savings, assets and debt stay fixed.
 
-With the fictional six-month example, Relocation changes **85 → 83**, while Career Switch and Increased Investments both leave the rounded score at **85**. Temporary Income Loss produces **85 → N/A**. Each side is assessed independently. If either score is undefined, the score change is also N/A. Both scores may be unavailable, for example when positive debt has no asset denominator.
+With the fictional six-month example, Relocation changes **85 → 83**, while Career Switch and Increased Investments both leave the rounded score at **85**. Temporary Income Loss produces **85 → N/A**. Each side is assessed independently. If either score is undefined, the score change is also N/A. Both scores are unavailable when both columns have zero take-home income. Positive debt with zero assets earns zero debt points in each column.
 
 Scenario edits stay in memory and never replace the saved inputs or dashboard insights. Reset scenario clears the preset and overrides. Changing the shared personal goal updates both progress columns and dashboard insights without changing either score.
 

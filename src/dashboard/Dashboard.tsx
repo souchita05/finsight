@@ -4,7 +4,8 @@ import { useGoal } from '../inputs/useGoal'
 
 import Health from './Health'
 import ScenarioSimulator from '../simulator/ScenarioSimulator'
-import { ChartNoAxesCombined, Wallet, Shield, PiggyBank, Landmark, TrendingUp, CreditCard } from 'lucide-react'
+import { ChartNoAxesCombined } from 'lucide-react'
+import { metrics as metricHelp } from './explanations'
 import { calculate } from '../calculations'
 import FinancialInputs from '../inputs/FinancialInputs'
 import { useFinances } from '../inputs/useFinances'
@@ -20,12 +21,12 @@ const descriptions = {
   emergencyCoverage: 'Months of essentials and EMIs covered',
 }
 const metrics = [
-  ['monthlySurplus', 'Unallocated surplus', Wallet, ''],
-  ['netWorth', 'Net worth', Landmark, ''],
-  ['savingsRate', 'Potential Savings Rate', PiggyBank, '%'],
-  ['investmentRate', 'Investment rate', TrendingUp, '%'],
-  ['emiToIncome', 'EMI-to-income ratio', CreditCard, '%'],
-  ['emergencyCoverage', 'Emergency fund coverage', Shield, ' months'],
+  ['monthlySurplus', 'Unallocated surplus', ''],
+  ['netWorth', 'Net worth', ''],
+  ['savingsRate', 'Potential Savings Rate', '%'],
+  ['investmentRate', 'Investment rate', '%'],
+  ['emiToIncome', 'EMI-to-income ratio', '%'],
+  ['emergencyCoverage', 'Emergency fund coverage', ' months'],
 ] as const
 
 export default function Dashboard() {
@@ -47,14 +48,12 @@ export default function Dashboard() {
       <h1 className="text-3xl font-semibold tracking-tight">Financial overview</h1>
       <Health data={data} goal={personal.goal} />
       <div aria-live="polite" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {metrics.map(([key, label, Icon, suffix]) => {
+        {metrics.map(([key, label, suffix]) => {
           const value = results?.[key]
           return (
             <section className="card flex min-w-0 flex-col gap-2 p-4" key={key}>
               <h2 className="flex min-h-10 justify-between gap-1 text-sm text-slate-300">
-                {key === 'savingsRate' ?
-                  <Help label={label} text="(Monthly investments + unallocated surplus) ÷ take-home income × 100. This estimates how much could be saved, including investments. Actual savings may differ. With zero income the rate is unavailable." /> :
-                  <>{label}<Icon size={18} className="shrink-0 text-emerald-300" /></>}
+                <Help label={label} text={metricHelp[key]} />
               </h2>
               <p className={'wrap-anywhere text-xl font-semibold sm:text-2xl ' +
                 ((value ?? 0) < 0 ? 'text-rose-300' : suffix ? '' : 'text-emerald-300')}>

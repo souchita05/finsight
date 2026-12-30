@@ -1,4 +1,6 @@
 import AssetInputs from './AssetInputs'
+import Help from '../dashboard/Help'
+import { inputs } from '../dashboard/explanations'
 import CustomExpenses from './CustomExpenses'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
@@ -43,11 +45,11 @@ export default function FinancialInputs({ fields, invalid, change, reset, assets
             const raw = fields[key]
             return (
               <div key={key}>
-                <label className="grid items-center gap-1 text-sm text-slate-300 sm:grid-cols-[1fr_42%]">
-                  {label}
+                <div className="grid items-center gap-1 text-sm text-slate-300 sm:grid-cols-[1fr_42%]">
+                  <Help label={label} htmlFor={key} text={inputs[key]} />
                   <span className="flex items-center gap-2 rounded-lg border border-slate-700 bg-[#091426] px-3 focus-within:border-emerald-400 has-[input[aria-invalid=true]]:border-rose-400">
                     <span aria-hidden="true" className="text-slate-400">₹</span>
-                    <input name={key} inputMode="decimal" autoComplete="off" required
+                    <input id={key} name={key} inputMode="decimal" autoComplete="off" required
                       aria-invalid={error} aria-describedby={error ? key + '-error' : undefined}
                       className="w-full min-w-0 py-2 text-right text-base text-white outline-none"
                       value={focused === key || error ? raw : amount.format(Number(raw.replace(/[₹,]/g, '')))}
@@ -55,7 +57,7 @@ export default function FinancialInputs({ fields, invalid, change, reset, assets
                       onBlur={() => setFocused(null)}
                       onChange={event => change(key, event.target.value)} />
                   </span>
-                </label>
+                </div>
                 {error && <p id={key + '-error'} className="mt-1 text-xs text-rose-300">{key === 'liquid' && mismatch ? 'Liquid emergency savings cannot exceed total assets.' : 'Enter a valid amount of ₹0 or more with up to two decimal places.'}</p>}
               </div>
             )

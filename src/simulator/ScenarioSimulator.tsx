@@ -1,3 +1,5 @@
+import Help from '../dashboard/Help'
+import { projected as projectedHelp, metrics as metricHelp } from '../dashboard/explanations'
 import { progress, type Goal } from '../calculations/goal'
 import { assess } from '../calculations/health'
 import { flushSync } from 'react-dom'
@@ -16,6 +18,7 @@ const metrics = [
   ['score', 'Health score', ' pts'],
   ['monthlySurplus', 'Unallocated surplus', ''],
   ['savingsRate', 'Potential Savings Rate', '%'],
+  ['flexibility', 'Cash flow flexibility', '%'],
   ['emiToIncome', 'EMI-to-income ratio', '%'],
   ['emergencyCoverage', 'Emergency fund coverage', ' months'],
   ['targetAmount', 'Personal target', ''],
@@ -32,10 +35,14 @@ function format(value: number | null, unit: string) {
 function Comparison({ current, projected, goal }: { goal: Goal | null, current: Finances, projected: Finances | null }) {
   const baseline = assess(current)
   const scenario = assess(projected)
-  const before = { ...baseline.metrics!, ...progress(current, goal), score: baseline.score }
-  const after = projected && { ...scenario.metrics!, ...progress(projected, goal), score: scenario.score }
+  const before = { ...baseline.metrics!, ...progress(current, goal), score: baseline.score, flexibility: baseline.flexibility }
+  const after = projected && { ...scenario.metrics!, ...progress(projected, goal), score: scenario.score, flexibility: scenario.flexibility }
   return (
     <div aria-live="polite" className="min-w-0">
+      {after && after.monthlySurplus < 0 &&
+        <p role="alert" className="mb-4 rounded-lg border border-rose-400/50 bg-rose-950/60 p-3 font-semibold text-rose-200">
+          Projected monthly deficit of {inr.format(-after.monthlySurplus)}. Both potential savings and flexibility earn zero points.
+        </p>}
       <div className="grid grid-cols-3 text-right text-xs font-medium uppercase tracking-wider text-slate-400 md:grid-cols-4">
         <span className="hidden text-left md:block">Metric</span>
         <span>Current</span><span>Projected</span><span>Change</span>
@@ -47,7 +54,7 @@ function Comparison({ current, projected, goal }: { goal: Goal | null, current: 
         const favorable = delta !== null && (key === 'emiToIncome' || key === 'remaining' ? delta < 0 : delta > 0)
         return (
           <div key={key} className="grid grid-cols-3 items-center gap-y-2 border-b border-slate-700/70 py-4 text-right text-sm wrap-anywhere md:grid-cols-4">
-            <h3 className="col-span-3 text-left font-medium md:col-span-1">{label}</h3>
+            <h3 className="col-span-3 text-left font-medium md:col-span-1"><Help label={label} text={metricHelp[key]} /></h3>
             <span className="text-slate-300">{format(a, unit)}</span>
             <strong>{format(b, unit)}</strong>
             <span className={!delta || key === 'targetAmount' ? 'text-slate-400' : favorable ? 'text-emerald-300' : 'text-rose-300'}>
@@ -103,9 +110,9 @@ export default function ScenarioSimulator({ current, goal }: { goal: Goal | null
             const error = !validAmount(value)
             return (
               <div key={key}>
-                <label className="grid grid-cols-2 items-center gap-2 text-sm text-slate-300">
-                  {fields[key]}
-                  <input aria-label={'Projected ' + fields[key]} inputMode="decimal" required aria-invalid={error}
+                <div className="grid grid-cols-2 items-center gap-2 text-sm text-slate-300">
+                  <Help label={fields[key]} htmlFor={'projected-' + key} text={projectedHelp[key]} />
+                  <input id={'projected-' + key} aria-label={'Projected ' + fields[key]} inputMode="decimal" required aria-invalid={error}
                     className="min-w-0 rounded-lg border border-slate-700 bg-[#091426] p-2 text-right text-base text-white outline-emerald-400 aria-invalid:border-rose-400"
                     value={focused === key || error ? drafts[key] ?? String(value) : inr.format(value)}
                     onFocus={event => {
@@ -114,7 +121,7 @@ export default function ScenarioSimulator({ current, goal }: { goal: Goal | null
                     }}
                     onBlur={() => setFocused(null)}
                     onChange={event => setDrafts({ ...drafts, [key]: event.target.value })} />
-                </label>
+                </div>
                 {error && <p className="text-xs text-rose-300">Enter a valid non-negative INR amount with up to two decimal places.</p>}
               </div>
             )

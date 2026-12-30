@@ -42,17 +42,17 @@ export default function AssetInputs({ state }: { state: ReturnType<typeof useAss
                 <label className="min-w-0 text-xs text-slate-400">Balance (₹)
                   {field(key, 'balances', name, draft.balances[key])}
                 </label>
-                {accessible(key) && <label className="min-w-0 text-xs text-slate-400">For emergencies (₹)
+                {accessible(key) && <div className="min-w-0 text-xs text-slate-400"><Help htmlFor={'emergency-' + key} label="For emergencies (₹)" text="Only enter the accessible part of this balance reserved for emergencies. It increases coverage and goal progress without adding to total assets." />
                   {field(key, 'emergency', name + ' for emergencies', draft.emergency[key])}
-                </label>}
+                </div>}
               </div>
               {errors[key] && <p id={key + '-error'} className="text-xs text-rose-300">{errors[key]}</p>}
             </div>
           ))}
           {overflow && <p role="alert" className="text-sm text-rose-300">Total assets exceed the supported INR limit.</p>}
           <dl className="space-y-2 rounded-xl bg-emerald-400/5 p-3 text-sm text-emerald-200">
-            <div className="flex flex-wrap justify-between gap-1"><dt>Total assets</dt><dd>{totals ? inr.format(totals.assets) : 'N/A'}</dd></div>
-            <div className="flex flex-wrap justify-between gap-1"><dt>Of which emergency savings</dt><dd>{totals ? inr.format(totals.liquid) : 'N/A'}</dd></div>
+            <div className="flex flex-wrap justify-between gap-1"><dt><Help label="Total assets" text="Sum of all current balances, including earmarked amounts once. Debt is deducted separately for net worth." /></dt><dd>{totals ? inr.format(totals.assets) : 'N/A'}</dd></div>
+            <div className="flex flex-wrap justify-between gap-1"><dt><Help label="Of which emergency savings" text="Sum of the amounts explicitly reserved from accessible balances. Other holdings do not increase coverage." /></dt><dd>{totals ? inr.format(totals.liquid) : 'N/A'}</dd></div>
           </dl>
         </>
       )}
